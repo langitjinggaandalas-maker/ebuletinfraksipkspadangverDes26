@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</title>
-    <!-- Hanya memuat PageFlip -->
+    <!-- Pustaka PageFlip -->
     <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
     <style>
         * {
@@ -58,7 +58,7 @@
             text-overflow: ellipsis;
         }
 
-        /* Bilah Tombol di Bawah Header */
+        /* Bilah Tombol di Bawah Header (bersih tanpa tombol 1/2 halaman) */
         .controls {
             width: 100%;
             min-height: 46px;
@@ -66,13 +66,13 @@
             align-items: center;
             justify-content: center;
             flex-wrap: wrap;
-            gap: 5px;
-            padding: 5px 6px;
+            gap: 6px;
+            padding: 5px 8px;
             touch-action: manipulation;
         }
         button {
-            padding: 6px 10px;
-            font-size: 12px;
+            padding: 6px 12px;
+            font-size: 12.5px;
             cursor: pointer;
             background: #ecf0f1;
             color: #2c3e50;
@@ -82,7 +82,7 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.25);
             user-select: none;
             white-space: nowrap;
-            min-height: 32px;
+            min-height: 33px;
             touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
@@ -92,33 +92,26 @@
         button:active {
             transform: scale(0.95);
         }
-        #mode-btn {
-            background: #ff7f00;
-            color: #ffffff;
-        }
-        #mode-btn:hover {
-            background: #e67300;
-        }
         .zoom-badge {
             color: #ecf0f1;
-            font-size: 12px;
+            font-size: 12.5px;
             font-weight: bold;
-            min-width: 40px;
+            min-width: 42px;
             text-align: center;
         }
 
         @media (max-width: 480px) {
             .controls {
-                gap: 4px;
-                padding: 4px 4px;
+                gap: 5px;
+                padding: 5px 4px;
             }
             button {
-                padding: 6px 7px;
-                font-size: 11px;
+                padding: 6px 9px;
+                font-size: 11.5px;
             }
             .zoom-badge {
-                font-size: 11px;
-                min-width: 34px;
+                font-size: 11.5px;
+                min-width: 36px;
             }
         }
 
@@ -131,12 +124,12 @@
             line-height: 1.5;
         }
 
-        /* Area pembungkus buku (touch-action: none khusus di area baca saja) */
+        /* Area pembungkus buku */
         #zoom-wrapper {
             display: none;
             width: 100vw;
-            height: calc(100vh - 88px);
-            margin-top: 88px;
+            height: calc(100vh - 86px);
+            margin-top: 86px;
             align-items: center;
             justify-content: center;
             overflow: hidden;
@@ -253,7 +246,7 @@
 </head>
 <body>
 
-    <!-- Bagian Atas Tetap: Judul Header + Semua Tombol Kontrol -->
+    <!-- Bagian Atas Tetap: Judul Header + Tombol Navigasi & Zoom -->
     <div id="top-bar-container">
         <header id="top-header">
             <span>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</span>
@@ -265,7 +258,6 @@
             <span class="zoom-badge" id="zoom-level-text">100%</span>
             <button type="button" id="zoom-in-btn" title="Perbesar">➕</button>
             <button type="button" id="zoom-reset-btn" title="Ukuran Normal">Reset</button>
-            <button type="button" id="mode-btn" title="Ubah Tampilan 1 atau 2 Halaman">📖 1 Hal</button>
             <button type="button" id="next-btn" title="Halaman Berikutnya">Lanjut ▶️</button>
         </div>
     </div>
@@ -307,7 +299,6 @@
         let pageFlip = null;
         let currentPageIndex = 0;
         let baseAspectRatio = 1.414;
-        let isSinglePageMode = window.innerWidth < 768;
 
         // Pengaturan Zoom & Geser (Pan) hingga 500%
         let currentScale = 1;
@@ -329,7 +320,6 @@
         const zoomLevelText = document.getElementById('zoom-level-text');
         const pageIndicatorBox = document.getElementById('page-indicator-box');
         const pageStatus = document.getElementById('page-status');
-        const modeBtn = document.getElementById('mode-btn');
         const jumpModal = document.getElementById('jump-modal');
         const jumpInput = document.getElementById('jump-input');
         const jumpGoBtn = document.getElementById('jump-go-btn');
@@ -341,7 +331,7 @@
         }
 
         function adjustWorkspaceHeight() {
-            const topHeight = topBarContainer.offsetHeight || 88;
+            const topHeight = topBarContainer.offsetHeight || 86;
             zoomWrapper.style.marginTop = `${topHeight}px`;
             zoomWrapper.style.height = `calc(100vh - ${topHeight}px)`;
         }
@@ -352,17 +342,6 @@
                 bookContainer.classList.add('lock-flip');
             } else {
                 bookContainer.classList.remove('lock-flip');
-            }
-
-            if (pageFlip && typeof pageFlip.updateSettings === 'function') {
-                try {
-                    pageFlip.updateSettings({
-                        disableFlipByClick: true,
-                        useMouseEvents: !shouldLock
-                    });
-                } catch (err) {
-                    // Abaikan jika instance belum siap
-                }
             }
         }
 
@@ -436,7 +415,7 @@
         function updatePageIndicator(index) {
             currentPageIndex = index;
             const currentPageNum = index + 1;
-            let orientation = isSinglePageMode ? 'portrait' : 'landscape';
+            let orientation = 'portrait';
 
             if (pageFlip && typeof pageFlip.getOrientation === 'function') {
                 try {
@@ -454,19 +433,52 @@
             preloadAdjacentPages(index);
         }
 
-        function updateModeButtonLabel() {
-            modeBtn.innerText = isSinglePageMode ? '📖 2 Hal' : '📄 1 Hal';
+        // Navigasi halaman yang pasti jalan (baik animasi maupun perpindahan langsung)
+        function goToRelativePage(step) {
+            if (!pageFlip) return;
+
+            if (currentScale > 1) {
+                currentScale = 1;
+                applyTransform(true);
+            }
+
+            const beforeIdx = pageFlip.getCurrentPageIndex();
+            const orientation = pageFlip.getOrientation();
+            // Jika layar lebar (2 halaman terbuka sekaligus), lompat 2 halaman kecuali dari sampul depan
+            const actualStep = (orientation === 'landscape' && beforeIdx > 0 && step > 0) ? 2 :
+                               (orientation === 'landscape' && beforeIdx > 1 && step < 0) ? -2 : step;
+
+            const targetIdx = Math.max(0, Math.min(totalPagesCount - 1, beforeIdx + actualStep));
+            if (targetIdx === beforeIdx) return;
+
+            preloadAdjacentPages(targetIdx);
+
+            // Coba jalankan animasi flip terlebih dahulu
+            if (step > 0) {
+                pageFlip.flipNext();
+            } else {
+                pageFlip.flipPrev();
+            }
+
+            // Pengaman: jika setelah 180ms indeks halaman belum berubah, pindahkan langsung via turnToPage
+            setTimeout(() => {
+                if (pageFlip && pageFlip.getCurrentPageIndex() === beforeIdx) {
+                    pageFlip.turnToPage(targetIdx);
+                    updatePageIndicator(targetIdx);
+                }
+            }, 180);
         }
 
-        function buildPageFlip(startPageIndex = 0) {
+        function initPageFlipOnce() {
             adjustWorkspaceHeight();
             const availWidth = Math.max(280, zoomWrapper.clientWidth - 16);
             const availHeight = Math.max(360, zoomWrapper.clientHeight - 16);
+            const isMobile = window.innerWidth < 768;
 
             let targetHeight = availHeight;
             let targetWidth = Math.round(targetHeight / baseAspectRatio);
 
-            if (isSinglePageMode) {
+            if (isMobile) {
                 if (targetWidth > availWidth) {
                     targetWidth = availWidth;
                     targetHeight = Math.round(targetWidth * baseAspectRatio);
@@ -478,29 +490,23 @@
                 }
             }
 
-            if (pageFlip) {
-                try {
-                    pageFlip.destroy();
-                } catch (err) {}
-                bookContainer.innerHTML = '';
-                cachedPages.forEach(pageEl => bookContainer.appendChild(pageEl));
-            }
-
             pageFlip = new St.PageFlip(bookContainer, {
                 width: targetWidth,
                 height: targetHeight,
-                size: 'fixed',
-                usePortrait: isSinglePageMode,
+                size: 'stretch',
+                minWidth: 260,
+                maxWidth: 1200,
+                minHeight: 350,
+                maxHeight: 1500,
+                usePortrait: isMobile,
                 showCover: true,
                 mobileScrollSupport: false,
                 disableFlipByClick: true,
-                swipeDistance: 50,
-                startPage: startPageIndex
+                swipeDistance: 45
             });
 
             pageFlip.loadFromHTML(document.querySelectorAll('.page'));
-            updatePageIndicator(startPageIndex);
-            updateModeButtonLabel();
+            updatePageIndicator(0);
             syncFlipLockState();
 
             pageFlip.on('flip', (e) => {
@@ -516,27 +522,15 @@
             });
         }
 
-        // --- DAFTARKAN SELURUH EVENT TOMBOL SEJAK AWAL (INDEPENDEN) ---
+        // --- EVENT TOMBOL NAVIGASI & ZOOM ---
         document.getElementById('prev-btn').addEventListener('click', (e) => {
             e.stopPropagation();
-            if (currentScale > 1) {
-                currentScale = 1;
-                applyTransform(true);
-            }
-            if (pageFlip) {
-                pageFlip.flipPrev();
-            }
+            goToRelativePage(-1);
         });
 
         document.getElementById('next-btn').addEventListener('click', (e) => {
             e.stopPropagation();
-            if (currentScale > 1) {
-                currentScale = 1;
-                applyTransform(true);
-            }
-            if (pageFlip) {
-                pageFlip.flipNext();
-            }
+            goToRelativePage(1);
         });
 
         document.getElementById('zoom-in-btn').addEventListener('click', (e) => {
@@ -555,15 +549,6 @@
             e.stopPropagation();
             currentScale = 1;
             applyTransform(false);
-        });
-
-        modeBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const idx = pageFlip ? pageFlip.getCurrentPageIndex() : currentPageIndex;
-            currentScale = 1;
-            applyTransform(true);
-            isSinglePageMode = !isSinglePageMode;
-            buildPageFlip(idx);
         });
 
         pageIndicatorBox.addEventListener('click', (e) => {
@@ -599,17 +584,11 @@
             if (e.key === 'Enter') executeJumpPage();
         });
 
-        let resizeTimer;
         window.addEventListener('resize', () => {
-            clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => {
-                if (pageFlip) {
-                    const idx = pageFlip.getCurrentPageIndex();
-                    currentScale = 1;
-                    applyTransform(true);
-                    buildPageFlip(idx);
-                }
-            }, 250);
+            adjustWorkspaceHeight();
+            if (pageFlip && typeof pageFlip.update === 'function') {
+                pageFlip.update();
+            }
         });
 
         function renderFlipbookDOM() {
@@ -633,9 +612,8 @@
             zoomWrapper.style.display = 'flex';
             pageIndicatorBox.style.display = 'block';
 
-            // Beri jeda 1 frame agar dimensi zoomWrapper terhitung penuh sebelum PageFlip diinisialisasi
             requestAnimationFrame(() => {
-                buildPageFlip(0);
+                initPageFlipOnce();
             });
         }
 
