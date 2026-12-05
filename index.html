@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</title>
-    <!-- Pustaka PageFlip -->
     <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
     <style>
         * {
@@ -151,6 +150,7 @@
         }
         #book-container {
             box-shadow: 0 15px 35px rgba(0,0,0,0.55);
+            flex-shrink: 0;
         }
         #book-container.lock-flip {
             pointer-events: none !important;
@@ -246,7 +246,6 @@
 </head>
 <body>
 
-    <!-- Bagian Atas Tetap: Judul Header + Tombol Navigasi & Zoom -->
     <div id="top-bar-container">
         <header id="top-header">
             <span>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</span>
@@ -264,22 +263,19 @@
 
     <div id="loading">Membuka E-Buletin Fraksi PKS Kota Padang...</div>
 
-    <!-- Kotak penunjuk halaman di pojok kanan bawah -->
     <div id="page-indicator-box" title="Ketuk untuk melompat ke halaman tertentu">
         <span class="label">Hal:</span>
-        <span class="count" id="page-status">1 / -</span>
+        <span class="count" id="page-status">1 / 20</span>
     </div>
 
-    <!-- Pop-up Lompat Halaman -->
     <div id="jump-modal">
         <div id="jump-modal-inner">
             <span>Ke Hal:</span>
-            <input type="number" id="jump-input" min="1" value="1">
+            <input type="number" id="jump-input" min="1" max="20" value="1">
             <button type="button" id="jump-go-btn">Buka</button>
         </div>
     </div>
 
-    <!-- Area buku -->
     <div id="zoom-wrapper">
         <div id="zoom-target">
             <div id="book-container"></div>
@@ -287,21 +283,16 @@
     </div>
 
     <script>
-        // =========================================================================
-        // PENGATURAN UTAMA: SESUAIKAN JUMLAH HALAMAN & FOLDER GAMBAR DI SINI
-        // =========================================================================
-        const totalPagesCount = 20; // Ganti angka ini sesuai jumlah total halaman WebP Anda
-        const imageFolder = 'pages'; // Nama folder tempat menyimpan hal-1.webp, hal-2.webp, dst.
+        const totalPagesCount = 20;
+        const imageFolder = 'pages';
         const imagePrefix = 'hal-';
         const imageExtension = '.webp';
-        // =========================================================================
 
         let pageFlip = null;
         let currentPageIndex = 0;
         let baseAspectRatio = 1.414;
         let isFlipping = false;
 
-        // Pengaturan Zoom & Geser (Pan) hingga 500%
         let currentScale = 1;
         const minScale = 1;
         const maxScale = 5.0;
@@ -309,7 +300,6 @@
         let translateX = 0;
         let translateY = 0;
 
-        // Pengaman gestur 2 jari agar halaman tetap tertahan (hold)
         let isPinching = false;
         let pinchCooldownUntil = 0;
         let pageIndexBeforePinch = 0;
@@ -421,7 +411,6 @@
             preloadAdjacentPages(index);
         }
 
-        // Perpindahan tepat 1 halaman (aman dari lompatan ganda)
         function stepPage(direction) {
             if (!pageFlip || isFlipping) return;
 
@@ -437,14 +426,12 @@
             isFlipping = true;
             preloadAdjacentPages(targetIdx);
 
-            // Jalankan animasi flip halaman tunggal
             if (direction > 0) {
                 pageFlip.flipNext();
             } else {
                 pageFlip.flipPrev();
             }
 
-            // Kunci sejenak selama animasi berjalan agar tidak terjadi lompatan ganda
             setTimeout(() => {
                 if (pageFlip) {
                     const actualIdx = pageFlip.getCurrentPageIndex();
@@ -459,10 +446,9 @@
 
         function initPageFlipOnce() {
             adjustWorkspaceHeight();
-            const availWidth = Math.max(280, zoomWrapper.clientWidth - 16);
-            const availHeight = Math.max(360, zoomWrapper.clientHeight - 16);
+            const availWidth = Math.max(260, zoomWrapper.clientWidth - 16);
+            const availHeight = Math.max(350, zoomWrapper.clientHeight - 16);
 
-            // Hitung dimensi maksimal agar 1 halaman penuh proporsional di HP maupun Laptop/PC
             let targetHeight = availHeight;
             let targetWidth = Math.round(targetHeight / baseAspectRatio);
 
@@ -471,16 +457,16 @@
                 targetHeight = Math.round(targetWidth * baseAspectRatio);
             }
 
+            // Kunci ukuran wadah buku tepat 1 halaman tunggal agar PC/Laptop tidak membentang 2 halaman
+            bookContainer.style.width = `${targetWidth}px`;
+            bookContainer.style.height = `${targetHeight}px`;
+
             pageFlip = new St.PageFlip(bookContainer, {
                 width: targetWidth,
                 height: targetHeight,
-                size: 'stretch',
-                minWidth: 250,
-                maxWidth: 1100,
-                minHeight: 350,
-                maxHeight: 1500,
-                usePortrait: true, // Terkunci selalu 1 halaman per layar di semua perangkat
-                showCover: false,  // Sampul & isi sama-sama 1 halaman penuh tanpa bentangan ganda
+                size: 'fixed',
+                usePortrait: true,
+                showCover: false,
                 mobileScrollSupport: false,
                 disableFlipByClick: true,
                 swipeDistance: 60
@@ -503,7 +489,6 @@
             });
         }
 
-        // --- EVENT TOMBOL NAVIGASI & ZOOM ---
         document.getElementById('prev-btn').addEventListener('click', (e) => {
             e.stopPropagation();
             stepPage(-1);
@@ -567,9 +552,6 @@
 
         window.addEventListener('resize', () => {
             adjustWorkspaceHeight();
-            if (pageFlip && typeof pageFlip.update === 'function') {
-                pageFlip.update();
-            }
         });
 
         function renderFlipbookDOM() {
@@ -617,7 +599,6 @@
             };
         }
 
-        // --- LOGIKA CUBIT 2 JARI TERPUSAT, KETUK 2X, SWIPE 1 JARI (SAAT 100%), & PAN ---
         let initialPinchDistance = null;
         let initialScale = 1;
         let lastPinchCenter = { x: 0, y: 0 };
@@ -625,7 +606,6 @@
         let startDragX = 0;
         let startDragY = 0;
 
-        // Variabel deteksi Ketuk 2x & Swipe 1 jari
         let lastTapTime = 0;
         let lastTapX = 0;
         let lastTapY = 0;
@@ -753,7 +733,6 @@
                 const deltaY = endY - touchStartY;
                 const elapsed = Date.now() - touchStartTime;
 
-                // 1. Deteksi Ketuk 2x (Double-Tap) saat jari tidak bergeser
                 if (!touchMoved && !hadMultiTouch) {
                     const now = Date.now();
                     const timeDiff = now - lastTapTime;
@@ -776,7 +755,6 @@
                     lastTapY = endY;
                 }
 
-                // 2. Deteksi Usap (Swipe) Kiri-Kanan: HANYA aktif saat skala normal (100%) dan 1 jari murni
                 if (
                     currentScale <= 1.02 &&
                     !hadMultiTouch &&
@@ -788,10 +766,8 @@
                     e.preventDefault();
                     e.stopImmediatePropagation();
                     if (deltaX < 0) {
-                        // Usap dari kanan ke kiri -> Lanjut 1 halaman
                         stepPage(1);
                     } else {
-                        // Usap dari kiri ke kanan -> Kembali 1 halaman
                         stepPage(-1);
                     }
                 }
