@@ -148,7 +148,7 @@
             transition: none;
         }
 
-        /* Panggung 3D Buku Tunggal (Custom CSS 3D Page Turn) */
+        /* Panggung 3D Buku Tunggal */
         #book-stage {
             position: relative;
             perspective: 1800px;
@@ -176,7 +176,6 @@
             -webkit-user-drag: none;
         }
 
-        /* Bayangan lipatan kertas saat animasi 3D berjalan */
         .page-shadow {
             position: absolute;
             inset: 0;
@@ -184,6 +183,65 @@
             background: linear-gradient(to right, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.04) 25%, rgba(0,0,0,0) 60%);
             opacity: 0;
             transition: opacity 0.25s ease;
+        }
+
+        /* Tombol Estetik Landing Page Khusus Halaman Terakhir */
+        #last-page-cta {
+            display: none;
+            position: fixed;
+            left: 50%;
+            bottom: 54px;
+            transform: translateX(-50%);
+            z-index: 255;
+            touch-action: manipulation;
+            animation: ctaFadeUp 0.28s ease-out;
+        }
+        @keyframes ctaFadeUp {
+            from {
+                opacity: 0;
+                transform: translate(-50%, 10px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+        #last-page-cta a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: linear-gradient(135deg, #ff7f00 0%, #e06600 100%);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: clamp(12px, 3.2vw, 13.5px);
+            font-weight: bold;
+            letter-spacing: 0.25px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(20, 30, 40, 0.55);
+            white-space: nowrap;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #last-page-cta a:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(255, 127, 0, 0.35);
+        }
+        #last-page-cta a:active {
+            transform: scale(0.96);
+        }
+        #last-page-cta .cta-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            font-size: 11px;
         }
 
         /* Kotak indikator halaman di pojok kanan bawah */
@@ -278,7 +336,15 @@
         </div>
     </div>
 
-    <div id="loading">Membuka E-Buletin Fraksi PKS Kota Padang...</div>
+    <div id="loading">Membuka E-Buletin Fraksi PKS Kota Padang - Edisi Desember 2026...</div>
+
+    <!-- Tombol Tautan Khusus Halaman Terakhir -->
+    <div id="last-page-cta">
+        <a href="https://linktr.ee/fraksipks.padang" target="_blank" rel="noopener noreferrer">
+            <span class="cta-icon">↗</span>
+            <span>Kembali ke Landing Page Media Fraksi</span>
+        </a>
+    </div>
 
     <div id="page-indicator-box" title="Ketuk untuk melompat ke halaman tertentu">
         <span class="label">Hal:</span>
@@ -314,7 +380,7 @@
         const imagePrefix = 'hal-';
         const imageExtension = '.webp';
 
-        let currentPage = 1; // 1 s.d. 20
+        let currentPage = 1;
         let baseAspectRatio = 1.414;
         let isAnimating = false;
         const preloadedCache = new Map();
@@ -340,6 +406,7 @@
         const shadowBase = document.getElementById('shadow-base');
         const shadowFlip = document.getElementById('shadow-flip');
 
+        const lastPageCta = document.getElementById('last-page-cta');
         const zoomLevelText = document.getElementById('zoom-level-text');
         const pageIndicatorBox = document.getElementById('page-indicator-box');
         const pageStatus = document.getElementById('page-status');
@@ -367,6 +434,11 @@
             preloadPage(pageNum + 3);
             preloadPage(pageNum - 1);
             preloadPage(pageNum - 2);
+        }
+
+        function syncLastPageCtaVisibility() {
+            const shouldShow = currentPage === totalPagesCount && currentScale <= 1.01 && !isAnimating;
+            lastPageCta.style.display = shouldShow ? 'block' : 'none';
         }
 
         function fitBookStage() {
@@ -417,6 +489,7 @@
             }
             zoomTarget.style.transform = `translate(${translateX}px, ${translateY}px) scale(${currentScale})`;
             zoomLevelText.innerText = `${Math.round(currentScale * 100)}%`;
+            syncLastPageCtaVisibility();
         }
 
         function zoomAtPoint(newScale, clientX, clientY, instant = false) {
@@ -447,9 +520,9 @@
             pageStatus.innerText = `${currentPage} / ${totalPagesCount}`;
             jumpInput.value = currentPage;
             preloadNeighbors(currentPage);
+            syncLastPageCtaVisibility();
         }
 
-        // Reset lapisan 3D ke kondisi diam bersih
         function resetLayersToCurrent() {
             layerFlip.style.transition = 'none';
             layerFlip.style.transformOrigin = 'left center';
@@ -465,7 +538,6 @@
             shadowBase.style.opacity = '0';
         }
 
-        // Animasi lipat 3D 1 halaman (maju = +1, mundur = -1)
         function flipToPage(targetPage) {
             if (isAnimating) return;
             const clampedTarget = Math.max(1, Math.min(totalPagesCount, targetPage));
@@ -477,11 +549,11 @@
             }
 
             isAnimating = true;
+            syncLastPageCtaVisibility();
             const isForward = clampedTarget > currentPage;
             preloadNeighbors(clampedTarget);
 
             if (isForward) {
-                // Halaman tujuan berada di lapisan bawah, halaman aktif terlipat ke kiri (-95deg)
                 imgBase.src = getPageUrl(clampedTarget);
                 shadowBase.style.opacity = '0.65';
 
@@ -500,7 +572,6 @@
                     });
                 });
             } else {
-                // Mundur: halaman saat ini di dasar, halaman tujuan turun menutup dari kiri (-95deg -> 0deg)
                 imgBase.src = getPageUrl(currentPage);
                 shadowBase.style.opacity = '0';
 
@@ -523,12 +594,11 @@
             setTimeout(() => {
                 currentPage = clampedTarget;
                 resetLayersToCurrent();
-                updateIndicator();
                 isAnimating = false;
+                updateIndicator();
             }, 355);
         }
 
-        // Event tombol navigasi & zoom
         document.getElementById('prev-btn').addEventListener('click', (e) => {
             e.stopPropagation();
             flipToPage(currentPage - 1);
@@ -596,7 +666,6 @@
             fitBookStage();
         });
 
-        // Pengelola gestur terpadu: Cubit 2 jari terpusat, Ketuk 2x, Swipe 1 jari (hanya saat 100%), & Pan (saat > 100%)
         let initialPinchDistance = null;
         let initialScale = 1;
         let lastPinchCenter = { x: 0, y: 0 };
@@ -606,7 +675,7 @@
         let startPanY = 0;
 
         let isSwiping = false;
-        let swipeDirection = 0; // 1 = maju, -1 = mundur
+        let swipeDirection = 0;
         let touchStartX = 0;
         let touchStartY = 0;
         let touchStartTime = 0;
@@ -637,7 +706,6 @@
             }
 
             if (e.touches.length >= 2) {
-                // Jika sempat mulai swipe 1 jari, batalkan dan kembalikan halaman ke posisi semula (hold)
                 if (isSwiping) {
                     isSwiping = false;
                     swipeDirection = 0;
@@ -711,7 +779,6 @@
                     touchMoved = true;
                 }
 
-                // Mode Geser Bacaan (Pan) saat sedang di-zoom (> 100%)
                 if (isPanning && currentScale > 1.01) {
                     e.preventDefault();
                     translateX = curX - startPanX;
@@ -720,12 +787,12 @@
                     return;
                 }
 
-                // Mode Usap Lipat 3D Real-Time (HANYA saat zoom 100% & 1 jari murni)
                 if (currentScale <= 1.01 && !hadMultiTouch) {
                     if (!isSwiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.15) {
                         if (dx < 0 && currentPage < totalPagesCount) {
                             isSwiping = true;
                             swipeDirection = 1;
+                            lastPageCta.style.display = 'none';
                             imgBase.src = getPageUrl(currentPage + 1);
                             imgFlip.src = getPageUrl(currentPage);
                             layerFlip.style.transition = 'none';
@@ -733,6 +800,7 @@
                         } else if (dx > 0 && currentPage > 1) {
                             isSwiping = true;
                             swipeDirection = -1;
+                            lastPageCta.style.display = 'none';
                             imgBase.src = getPageUrl(currentPage);
                             imgFlip.src = getPageUrl(currentPage - 1);
                             layerFlip.style.transition = 'none';
@@ -778,7 +846,6 @@
                 const dy = endY - touchStartY;
                 const elapsed = Date.now() - touchStartTime;
 
-                // Selesaikan animasi lipat 3D jika sedang melakukan swipe
                 if (isSwiping) {
                     const dir = swipeDirection;
                     isSwiping = false;
@@ -789,7 +856,6 @@
                     const isFarEnough = Math.abs(dx) > stageW * 0.22;
 
                     if (isQuickFlick || isFarEnough) {
-                        // Tuntaskan lipatan ke halaman tujuan
                         isAnimating = true;
                         const targetPage = currentPage + dir;
                         layerFlip.style.transition = 'transform 0.24s ease-out';
@@ -800,11 +866,10 @@
                         setTimeout(() => {
                             currentPage = targetPage;
                             resetLayersToCurrent();
-                            updateIndicator();
                             isAnimating = false;
+                            updateIndicator();
                         }, 250);
                     } else {
-                        // Batalkan lipatan dengan mulus jika usapan terlalu pendek
                         isAnimating = true;
                         layerFlip.style.transition = 'transform 0.22s ease-out';
                         layerFlip.style.transform = dir === 1 ? 'rotateY(0deg)' : 'rotateY(-95deg)';
@@ -814,13 +879,13 @@
                         setTimeout(() => {
                             resetLayersToCurrent();
                             isAnimating = false;
+                            syncLastPageCtaVisibility();
                         }, 230);
                     }
                     isPanning = false;
                     return;
                 }
 
-                // Deteksi Ketuk 2x (Double-Tap) untuk Zoom ke titik sentuh
                 if (!touchMoved && !hadMultiTouch) {
                     const now = Date.now();
                     const timeDiff = now - lastTapTime;
@@ -859,9 +924,9 @@
             hadMultiTouch = false;
             initialPinchDistance = null;
             pinchCooldownUntil = Date.now() + 320;
+            syncLastPageCtaVisibility();
         });
 
-        // Dukungan Double-Click & Geser Mouse di PC/Laptop
         zoomWrapper.addEventListener('dblclick', (e) => {
             e.preventDefault();
             if (currentScale > 1.05) {
