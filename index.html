@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Book Flipbook</title>
+    <!-- Pustaka PDF.js untuk membaca PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Pustaka PageFlip untuk efek membalik halaman -->
+    <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: sans-serif;
+            overflow: hidden;
+        }
+        #loading {
+            color: white;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        #book-container {
+            display: none; /* Muncul setelah PDF selesai dimuat */
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+        .page {
+            background-color: white;
+            overflow: hidden;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .controls {
+            margin-top: 15px;
+            display: none;
+            gap: 15px;
+        }
+        button {
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            background: #ecf0f1;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #bdc3c7;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading">Memuat halaman buletin fraksi edisi Desember 2026... Mohon tunggu.</div>
+    <div id="book-container"></div>
+    
+    <div class="controls" id="controls">
+        <button id="prev-btn">⬅️ Sebelumnya</button>
+        <button id="next-btn">Selanjutnya ➡️</button>
+    </div>
+
+    <script>
+        // GANTI 'buku.pdf' JIKA NAMA FILE PDF ANDA BERBEDA
+        const pdfUrl = 'E-BULETIN_FRAKSI PKS DPRD PADANG_EDISI II.pdf'; 
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        async function loadFlipbook() {
+            try {
+                const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+                const totalPages = pdf.numPages;
+                const container = document.getElementById('book-container');
+
+                // Ambil ukuran halaman pertama sebagai patokan rasio buku
+                const firstPage = await pdf.getPage(1);
+                const viewport = firstPage.getViewport({ scale: 1.5 });
+                const pageWidth = viewport.width;
+                const pageHeight = viewport.height;
+
+                // Render setiap halaman PDF menjadi elemen HTML
+                for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const pageViewport = page.getViewport({ scale: 1.5 });
+
+                    const pageDiv = document.createElement('div');
+                    pageDiv.className = 'page';
+
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = pageViewport.width;
+                    canvas.height = pageViewport.height;
+
+                    pageDiv.appendChild(canvas);
+                    container.appendChild(pageDiv);
+
+                    await page.render({
+                        canvasContext: context,
+                        viewport: pageViewport
+                    }).promise;
+                }
+
+                // Sembunyikan teks loading, tampilkan buku & tombol
+                document.getElementById('loading').style.display = 'none';
+                container.style.display = 'block';
+                document.getElementById('controls').style.display = 'flex';
+
+                // Inisialisasi efek Flipbook
+                const pageFlip = new St.PageFlip(container, {
+                    width: pageWidth,
+                    height: pageHeight,
+                    size: 'stretch',
+                    minWidth: 300,
+                    maxWidth: 600,
+                    minHeight: 400,
+                    maxHeight: 850,
+                    showCover: true,
+                    mobileScrollSupport: false
+                });
+
+                pageFlip.loadFromHTML(document.querySelectorAll('.page'));
+
+                // Fungsi tombol navigasi
+                document.getElementById('prev-btn').addEventListener('click', () => pageFlip.flipPrev());
+                document.getElementById('next-btn').addEventListener('click', () => pageFlip.flipNext());
+
+            } catch (error) {
+                document.getElementById('loading').innerText = 'Gagal memuat PDF. Pastikan nama file sesuai dan berada di folder yang sama.';
+                console.error(error);
+            }
+        }
+
+        loadFlipbook();
+    </script>
+</body>
+</html>
