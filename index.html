@@ -1,842 +1,451 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</title>
-    <!-- Pustaka PDF.js untuk membaca PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <!-- Pustaka PageFlip untuk efek membalik halaman -->
-    <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: #2c3e50;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            min-height: 100vh;
-            font-family: sans-serif;
-            overflow: hidden;
-            touch-action: none;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        /* Bagian Atas Tetap (Header + Bilah Tombol) */
-        #top-bar-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            z-index: 200;
-            background-color: rgba(20, 30, 40, 0.95);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(5px);
-            user-select: none;
-        }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #18181b;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+    }
 
-        /* Judul Header Oranye */
-        #top-header {
-            width: 100%;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        #top-header span {
-            color: #ff7f00;
-            font-weight: bold;
-            font-size: clamp(12.5px, 3.3vw, 17px);
-            text-align: center;
-            letter-spacing: 0.3px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
+    /* Header Oranye Tetap */
+    header {
+      background-color: #f97316;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: center;
+      padding: 10px 14px;
+      font-size: clamp(0.9rem, 2.5vw, 1.15rem);
+      line-height: 1.3;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      z-index: 30;
+      flex-shrink: 0;
+    }
 
-        /* Bilah Tombol di Bawah Header */
-        .controls {
-            width: 100%;
-            min-height: 46px;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 5px;
-            padding: 5px 6px;
-        }
-        button {
-            padding: 6px 10px;
-            font-size: 12px;
-            cursor: pointer;
-            background: #ecf0f1;
-            color: #2c3e50;
-            border: none;
-            border-radius: 5px;
-            font-weight: bold;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
-            user-select: none;
-            white-space: nowrap;
-            min-height: 32px;
-        }
-        button:hover {
-            background: #bdc3c7;
-        }
-        button:active {
-            transform: scale(0.96);
-        }
-        #mode-btn {
-            background: #ff7f00;
-            color: #ffffff;
-        }
-        #mode-btn:hover {
-            background: #e67300;
-        }
-        .zoom-badge {
-            color: #ecf0f1;
-            font-size: 12px;
-            font-weight: bold;
-            min-width: 38px;
-            text-align: center;
-        }
+    /* Bilah Tombol di Bawah Header */
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      background-color: #27272a;
+      border-bottom: 1px solid #3f3f46;
+      z-index: 30;
+      flex-shrink: 0;
+    }
 
-        @media (max-width: 480px) {
-            .controls {
-                gap: 4px;
-                padding: 4px 4px;
-            }
-            button {
-                padding: 6px 7px;
-                font-size: 11px;
-            }
-            .zoom-badge {
-                font-size: 11px;
-                min-width: 34px;
-            }
-        }
+    .toolbar button {
+      background-color: #3f3f46;
+      color: #ffffff;
+      border: 1px solid #52525b;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color 0.15s ease;
+    }
 
-        #loading {
-            color: white;
-            font-size: 16px;
-            text-align: center;
-            padding: 0 20px;
-            margin-top: 110px;
-            line-height: 1.5;
-        }
+    .toolbar button:hover {
+      background-color: #52525b;
+    }
 
-        /* Area pembungkus buku */
-        #zoom-wrapper {
-            display: none;
-            width: 100vw;
-            height: calc(100vh - 88px);
-            margin-top: 88px;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            position: relative;
-            padding: 6px;
-        }
-        #zoom-target {
-            width: 100%;
-            height: 100%;
-            transform-origin: center center;
-            transition: transform 0.12s ease-out;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        #zoom-target.no-transition {
-            transition: none;
-        }
-        #book-container {
-            box-shadow: 0 15px 35px rgba(0,0,0,0.55);
-        }
-        #book-container.lock-flip {
-            pointer-events: none !important;
-        }
-        .page {
-            background-color: white;
-            overflow: hidden;
-            position: relative;
-        }
-        .page-placeholder {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #7f8c8d;
-            font-size: 13px;
-            background: #f8f9fa;
-        }
-        canvas {
-            width: 100%;
-            height: 100%;
-            display: block;
-            position: relative;
-            z-index: 2;
-        }
+    .toolbar button:active {
+      background-color: #f97316;
+      border-color: #f97316;
+    }
 
-        /* Kotak indikator halaman di pojok kanan bawah (bisa diketuk untuk lompat halaman) */
-        #page-indicator-box {
-            display: none;
-            position: fixed;
-            right: 12px;
-            bottom: 14px;
-            background: rgba(20, 30, 40, 0.92);
-            color: #ecf0f1;
-            border: 1px solid rgba(255, 127, 0, 0.55);
-            border-radius: 6px;
-            padding: 6px 11px;
-            text-align: center;
-            font-size: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-            z-index: 150;
-            backdrop-filter: blur(4px);
-            user-select: none;
-            cursor: pointer;
-        }
-        #page-indicator-box:hover {
-            background: rgba(30, 44, 58, 0.98);
-        }
-        #page-indicator-box .label {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #bdc3c7;
-            margin-right: 4px;
-        }
-        #page-indicator-box .count {
-            font-weight: bold;
-            font-size: 13px;
-            color: #ff7f00;
-            white-space: nowrap;
-        }
+    #zoom-level {
+      font-size: 0.82rem;
+      color: #d4d4d8;
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
 
-        /* Pop-up Lompat Halaman */
-        #jump-modal {
-            display: none;
-            position: fixed;
-            right: 12px;
-            bottom: 54px;
-            background: rgba(20, 30, 40, 0.96);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            border-radius: 8px;
-            padding: 10px 12px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.55);
-            z-index: 210;
-            color: #ecf0f1;
-            font-size: 12px;
-        }
-        #jump-modal-inner {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        #jump-input {
-            width: 58px;
-            padding: 5px 6px;
-            border-radius: 4px;
-            border: 1px solid #7f8c8d;
-            font-size: 13px;
-            font-weight: bold;
-            text-align: center;
-        }
-        #jump-go-btn {
-            background: #ff7f00;
-            color: #fff;
-            padding: 5px 10px;
-            min-height: 28px;
-        }
-    </style>
+    /* Area Utama Flipbook & Pan/Zoom */
+    #viewport {
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #viewport.grabbing {
+      cursor: grabbing;
+    }
+
+    #zoom-wrapper {
+      transform-origin: center center;
+      transition: transform 0.12s ease-out;
+      will-change: transform;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #zoom-wrapper.no-transition {
+      transition: none;
+    }
+
+    /* Halaman WebP */
+    .page {
+      background-color: #ffffff;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .page img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    /* Placeholder Loading Ringan Sebelum Gambar Siap */
+    .page::before {
+      content: "Memuat halaman...";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #71717a;
+      font-size: 0.85rem;
+      z-index: 0;
+    }
+
+    .page img[data-loaded="true"] {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Kotak Indikator Halaman Pojok Kanan Bawah */
+    #page-indicator {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background-color: rgba(24, 24, 27, 0.88);
+      color: #ffffff;
+      border: 1px solid #f97316;
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #page-indicator:hover {
+      background-color: #f97316;
+    }
+  </style>
 </head>
 <body>
 
-    <!-- Bagian Atas Tetap: Judul Header + Semua Tombol Kontrol -->
-    <div id="top-bar-container">
-        <header id="top-header">
-            <span>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</span>
-        </header>
+  <header>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</header>
 
-        <div class="controls" id="controls">
-            <button id="prev-btn" title="Halaman Sebelumnya">◀️ Kembali</button>
-            <button id="zoom-out-btn" title="Perkecil">➖</button>
-            <span class="zoom-badge" id="zoom-level-text">100%</span>
-            <button id="zoom-in-btn" title="Perbesar">➕</button>
-            <button id="zoom-reset-btn" title="Ukuran Normal">Reset</button>
-            <button id="mode-btn" title="Ubah Tampilan 1 atau 2 Halaman">📖 1 Hal</button>
-            <button id="next-btn" title="Halaman Berikutnya">Lanjut ▶️</button>
-        </div>
-    </div>
+  <div class="toolbar">
+    <button id="btn-first" title="Halaman Awal">⏮</button>
+    <button id="btn-prev" title="Sebelumnya">◀ Prev</button>
+    <button id="btn-next" title="Berikutnya">Next ▶</button>
+    <button id="btn-last" title="Halaman Akhir">⏭</button>
+    <button id="btn-zoom-out" title="Perkecil">➖</button>
+    <span id="zoom-level">100%</span>
+    <button id="btn-zoom-in" title="Perbesar">➕</button>
+    <button id="btn-zoom-reset" title="Reset Zoom">Reset</button>
+  </div>
 
-    <div id="loading">Memuat halaman buletin fraksi edisi Desember 2026...<br><small>Menyiapkan sampul depan...</small></div>
-
-    <!-- Kotak penunjuk halaman di pojok kanan bawah (ketuk untuk pilih halaman) -->
-    <div id="page-indicator-box" title="Ketuk untuk melompat ke halaman tertentu">
-        <span class="label">Hal:</span>
-        <span class="count" id="page-status">1 / -</span>
-    </div>
-
-    <!-- Pop-up Lompat Halaman -->
-    <div id="jump-modal">
-        <div id="jump-modal-inner">
-            <span>Ke Hal:</span>
-            <input type="number" id="jump-input" min="1" value="1">
-            <button id="jump-go-btn">Buka</button>
-        </div>
-    </div>
-
-    <!-- Area buku yang bisa di-zoom dan digeser -->
+  <div id="viewport">
     <div id="zoom-wrapper">
-        <div id="zoom-target">
-            <div id="book-container"></div>
-        </div>
+      <div id="flipbook"></div>
     </div>
+  </div>
 
-    <script>
-        const pdfUrl = 'E-BULETIN_FRAKSI PKS DPRD PADANG_EDISI II.pdf'; 
+  <div id="page-indicator" title="Klik untuk lompat ke halaman">1 / 12</div>
 
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  <script>
+    // =========================================================
+    // PENGATURAN E-BULETIN (SESUAIKAN JIKA JUMLAH HALAMAN BEDA)
+    // =========================================================
+    const TOTAL_PAGES = 12;          // Ubah sesuai total file hal-X.webp di folder pages/
+    const FOLDER_PATH = "pages";     // Folder penyimpanan gambar WebP
+    const FILE_PREFIX = "hal-";      // Awalan nama file (hal-1.webp, hal-2.webp, dst.)
+    const FILE_EXT = "webp";         // Ekstensi file gambar
+    const PAGE_WIDTH = 550;          // Rasio lebar halaman (A4 Portrait)
+    const PAGE_HEIGHT = 778;         // Rasio tinggi halaman (A4 Portrait)
+    // =========================================================
 
-        let pageFlip = null;
-        let totalPagesCount = 0;
-        let baseAspectRatio = 1.414;
-        let isSinglePageMode = window.innerWidth < 768;
+    const flipbookEl = document.getElementById("flipbook");
+    const viewportEl = document.getElementById("viewport");
+    const zoomWrapper = document.getElementById("zoom-wrapper");
+    const indicatorEl = document.getElementById("page-indicator");
+    const zoomLevelEl = document.getElementById("zoom-level");
 
-        // Pengaturan Zoom & Geser (Pan) hingga 500%
-        let currentScale = 1;
-        const minScale = 1;
-        const maxScale = 5.0;
-        const doubleTapZoomScale = 2.3; // Pembesaran otomatis saat ketuk 2x (230%)
-        let translateX = 0;
-        let translateY = 0;
+    const pageImages = [];
 
-        // Status pengaman gestur agar halaman tidak berpindah saat zoom
-        let isPinching = false;
-        let pinchCooldownUntil = 0;
-        let pageIndexBeforePinch = 0;
+    // 1. Bangun DOM Halaman & Terapkan Eager/Lazy Loading
+    for (let i = 1; i <= TOTAL_PAGES; i++) {
+      const pageDiv = document.createElement("div");
+      pageDiv.className = "page";
 
-        const topBarContainer = document.getElementById('top-bar-container');
-        const zoomWrapper = document.getElementById('zoom-wrapper');
-        const zoomTarget = document.getElementById('zoom-target');
-        const bookContainer = document.getElementById('book-container');
-        const zoomLevelText = document.getElementById('zoom-level-text');
-        const pageIndicatorBox = document.getElementById('page-indicator-box');
-        const pageStatus = document.getElementById('page-status');
-        const modeBtn = document.getElementById('mode-btn');
-        const jumpModal = document.getElementById('jump-modal');
-        const jumpInput = document.getElementById('jump-input');
-        const jumpGoBtn = document.getElementById('jump-go-btn');
+      const img = document.createElement("img");
+      const src = `${FOLDER_PATH}/${FILE_PREFIX}${i}.${FILE_EXT}`;
+      img.alt = `Halaman ${i}`;
+      img.decoding = "async";
 
-        function adjustWorkspaceHeight() {
-            const topHeight = topBarContainer.offsetHeight || 88;
-            zoomWrapper.style.marginTop = `${topHeight}px`;
-            zoomWrapper.style.height = `calc(100vh - ${topHeight}px)`;
+      img.addEventListener("load", () => {
+        img.dataset.loaded = "true";
+      });
+
+      if (i <= 3) {
+        // 3 halaman pertama langsung diunduh saat web dibuka
+        img.loading = "eager";
+        img.fetchPriority = "high";
+        img.src = src;
+      } else {
+        // Halaman 4 ke atas memakai lazy loading + dataset untuk preloading tetangga
+        img.loading = "lazy";
+        img.dataset.src = src;
+        img.src = src;
+      }
+
+      pageDiv.appendChild(img);
+      flipbookEl.appendChild(pageDiv);
+      pageImages.push(img);
+    }
+
+    // 2. Fungsi Preload Halaman Tetangga (±2 halaman) agar halaman 4+ anti-lag
+    const preloadedSet = new Set([1, 2, 3]);
+    function preloadNeighbors(currentIndex) {
+      const currentPage = currentIndex + 1;
+      for (let p = currentPage - 2; p <= currentPage + 3; p++) {
+        if (p >= 1 && p <= TOTAL_PAGES && !preloadedSet.has(p)) {
+          preloadedSet.add(p);
+          const targetImg = pageImages[p - 1];
+          if (targetImg && targetImg.dataset.src) {
+            targetImg.loading = "eager";
+            targetImg.src = targetImg.dataset.src;
+          }
         }
-
-        function syncFlipLockState() {
-            const shouldLock = currentScale > 1 || isPinching || Date.now() < pinchCooldownUntil;
-            if (shouldLock) {
-                bookContainer.classList.add('lock-flip');
-            } else {
-                bookContainer.classList.remove('lock-flip');
-            }
-
-            if (pageFlip) {
-                // Nonaktifkan flip lewat klik tunggal agar tidak bentrok dengan ketuk 2x (double-tap)
-                pageFlip.updateSettings({
-                    disableFlipByClick: true,
-                    useMouseEvents: !shouldLock
-                });
-            }
-        }
-
-        function clampPan() {
-            if (currentScale <= 1) {
-                translateX = 0;
-                translateY = 0;
-                return;
-            }
-            const maxOffsetX = (zoomWrapper.clientWidth * (currentScale - 1)) / 2 + 120;
-            const maxOffsetY = (zoomWrapper.clientHeight * (currentScale - 1)) / 2 + 120;
-            translateX = Math.max(-maxOffsetX, Math.min(maxOffsetX, translateX));
-            translateY = Math.max(-maxOffsetY, Math.min(maxOffsetY, translateY));
-        }
-
-        function applyTransform(instant = false) {
-            if (instant) {
-                zoomTarget.classList.add('no-transition');
-            } else {
-                zoomTarget.classList.remove('no-transition');
-            }
-
-            if (currentScale <= 1) {
-                currentScale = 1;
-                translateX = 0;
-                translateY = 0;
-            } else {
-                clampPan();
-            }
-            zoomTarget.style.transform = `translate(${translateX}px, ${translateY}px) scale(${currentScale})`;
-            zoomLevelText.innerText = `${Math.round(currentScale * 100)}%`;
-            syncFlipLockState();
-        }
-
-        // Fungsi pembesaran terpusat di titik jari / ketukan (Focal-Point Zoom)
-        function zoomAtPoint(newScale, clientX, clientY, instant = false) {
-            const clampedScale = Math.min(maxScale, Math.max(minScale, newScale));
-            if (clampedScale <= 1) {
-                currentScale = 1;
-                translateX = 0;
-                translateY = 0;
-                applyTransform(instant);
-                return;
-            }
-
-            const rect = zoomWrapper.getBoundingClientRect();
-            const centerX = rect.left + rect.width / 2;
-            const centerY = rect.top + rect.height / 2;
-
-            // Posisi titik sentuh relatif terhadap pusat area baca
-            const pointX = clientX - centerX;
-            const pointY = clientY - centerY;
-
-            const scaleRatio = clampedScale / currentScale;
-            translateX = pointX - (pointX - translateX) * scaleRatio;
-            translateY = pointY - (pointY - translateY) * scaleRatio;
-            currentScale = clampedScale;
-
-            applyTransform(instant);
-        }
-
-        function updatePageIndicator(currentIndex) {
-            const currentPageNum = currentIndex + 1;
-            const orientation = pageFlip ? pageFlip.getOrientation() : 'portrait';
-
-            if (orientation === 'landscape' && currentPageNum > 1 && currentPageNum < totalPagesCount) {
-                const nextPageNum = Math.min(currentPageNum + 1, totalPagesCount);
-                pageStatus.innerText = `${currentPageNum}–${nextPageNum} / ${totalPagesCount}`;
-            } else {
-                pageStatus.innerText = `${currentPageNum} / ${totalPagesCount}`;
-            }
-            jumpInput.value = currentPageNum;
-        }
-
-        function updateModeButtonLabel() {
-            modeBtn.innerText = isSinglePageMode ? '📖 2 Hal' : '📄 1 Hal';
-        }
-
-        const cachedPages = [];
-
-        function buildPageFlip(startPageIndex = 0) {
-            adjustWorkspaceHeight();
-            const availWidth = zoomWrapper.clientWidth - 16;
-            const availHeight = zoomWrapper.clientHeight - 16;
-
-            let targetHeight = availHeight;
-            let targetWidth = Math.round(targetHeight / baseAspectRatio);
-
-            if (isSinglePageMode) {
-                if (targetWidth > availWidth) {
-                    targetWidth = availWidth;
-                    targetHeight = Math.round(targetWidth * baseAspectRatio);
-                }
-            } else {
-                if (targetWidth * 2 > availWidth) {
-                    targetWidth = Math.floor(availWidth / 2);
-                    targetHeight = Math.round(targetWidth * baseAspectRatio);
-                }
-            }
-
-            if (pageFlip) {
-                pageFlip.destroy();
-                bookContainer.innerHTML = '';
-                cachedPages.forEach(pageEl => bookContainer.appendChild(pageEl));
-            }
-
-            pageFlip = new St.PageFlip(bookContainer, {
-                width: targetWidth,
-                height: targetHeight,
-                size: 'fixed',
-                usePortrait: isSinglePageMode,
-                showCover: true,
-                mobileScrollSupport: false,
-                disableFlipByClick: true, // Hanya balik halaman via usapan (swipe) atau tombol atas
-                swipeDistance: 50,
-                startPage: startPageIndex
-            });
-
-            pageFlip.loadFromHTML(document.querySelectorAll('.page'));
-            updatePageIndicator(startPageIndex);
-            updateModeButtonLabel();
-            syncFlipLockState();
-
-            pageFlip.on('flip', (e) => {
-                if (isPinching || Date.now() < pinchCooldownUntil) {
-                    setTimeout(() => {
-                        if (pageFlip && pageFlip.getCurrentPageIndex() !== pageIndexBeforePinch) {
-                            pageFlip.turnToPage(pageIndexBeforePinch);
-                        }
-                    }, 10);
-                    return;
-                }
-                updatePageIndicator(e.data);
-            });
-        }
-
-        async function renderSinglePage(pdf, pageNum, renderScale, canvas, placeholder) {
-            const page = await pdf.getPage(pageNum);
-            const pageViewport = page.getViewport({ scale: renderScale });
-            const context = canvas.getContext('2d');
-            canvas.width = pageViewport.width;
-            canvas.height = pageViewport.height;
-
-            await page.render({
-                canvasContext: context,
-                viewport: pageViewport
-            }).promise;
-
-            if (placeholder) {
-                placeholder.remove();
-            }
-        }
-
-        async function loadFlipbook() {
-            try {
-                const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
-                totalPagesCount = pdf.numPages;
-                jumpInput.max = totalPagesCount;
-
-                // Skala 2.2: pemuatan jauh lebih cepat di HP namun tetap tajam saat di-zoom
-                const renderScale = 2.2;
-                const firstPage = await pdf.getPage(1);
-                const viewport = firstPage.getViewport({ scale: renderScale });
-                baseAspectRatio = viewport.height / viewport.width;
-
-                const canvasList = [];
-                const placeholderList = [];
-
-                // Siapkan kerangka seluruh halaman lebih dulu
-                for (let pageNum = 1; pageNum <= totalPagesCount; pageNum++) {
-                    const pageDiv = document.createElement('div');
-                    pageDiv.className = 'page';
-
-                    const placeholder = document.createElement('div');
-                    placeholder.className = 'page-placeholder';
-                    placeholder.innerText = `Memuat halaman ${pageNum}...`;
-
-                    const canvas = document.createElement('canvas');
-                    pageDiv.appendChild(placeholder);
-                    pageDiv.appendChild(canvas);
-                    bookContainer.appendChild(pageDiv);
-
-                    cachedPages.push(pageDiv);
-                    canvasList.push(canvas);
-                    placeholderList.push(placeholder);
-                }
-
-                // Tahap 1: Render 3 halaman pertama agar sampul langsung terbuka cepat
-                const initialBatch = Math.min(3, totalPagesCount);
-                for (let i = 0; i < initialBatch; i++) {
-                    await renderSinglePage(pdf, i + 1, renderScale, canvasList[i], placeholderList[i]);
-                }
-
-                // Tampilkan buku segera setelah 3 halaman pertama siap
-                document.getElementById('loading').style.display = 'none';
-                document.getElementById('controls').style.display = 'flex';
-                zoomWrapper.style.display = 'flex';
-                pageIndicatorBox.style.display = 'block';
-
-                buildPageFlip(0);
-
-                // Tahap 2: Render sisa halaman secara bertahap di latar belakang
-                (async () => {
-                    for (let i = initialBatch; i < totalPagesCount; i++) {
-                        await renderSinglePage(pdf, i + 1, renderScale, canvasList[i], placeholderList[i]);
-                    }
-                })();
-
-                modeBtn.addEventListener('click', () => {
-                    const currentIdx = pageFlip ? pageFlip.getCurrentPageIndex() : 0;
-                    currentScale = 1;
-                    applyTransform(true);
-                    isSinglePageMode = !isSinglePageMode;
-                    buildPageFlip(currentIdx);
-                });
-
-                let resizeTimer;
-                window.addEventListener('resize', () => {
-                    clearTimeout(resizeTimer);
-                    resizeTimer = setTimeout(() => {
-                        if (pageFlip) {
-                            const currentIdx = pageFlip.getCurrentPageIndex();
-                            currentScale = 1;
-                            applyTransform(true);
-                            buildPageFlip(currentIdx);
-                        }
-                    }, 250);
-                });
-
-                document.getElementById('prev-btn').addEventListener('click', () => {
-                    if (currentScale > 1) {
-                        currentScale = 1;
-                        applyTransform(true);
-                    }
-                    pageFlip.flipPrev();
-                });
-
-                document.getElementById('next-btn').addEventListener('click', () => {
-                    if (currentScale > 1) {
-                        currentScale = 1;
-                        applyTransform(true);
-                    }
-                    pageFlip.flipNext();
-                });
-
-                document.getElementById('zoom-in-btn').addEventListener('click', () => {
-                    currentScale = Math.min(maxScale, currentScale + 0.5);
-                    applyTransform(false);
-                });
-
-                document.getElementById('zoom-out-btn').addEventListener('click', () => {
-                    currentScale = Math.max(minScale, currentScale - 0.5);
-                    applyTransform(false);
-                });
-
-                document.getElementById('zoom-reset-btn').addEventListener('click', () => {
-                    currentScale = 1;
-                    applyTransform(false);
-                });
-
-                // Fitur Lompat Halaman via Kotak Pojok Kanan Bawah
-                pageIndicatorBox.addEventListener('click', () => {
-                    const isVisible = jumpModal.style.display === 'block';
-                    jumpModal.style.display = isVisible ? 'none' : 'block';
-                    if (!isVisible) {
-                        jumpInput.focus();
-                        jumpInput.select();
-                    }
-                });
-
-                function executeJumpPage() {
-                    const targetPage = parseInt(jumpInput.value, 10);
-                    if (!isNaN(targetPage) && targetPage >= 1 && targetPage <= totalPagesCount && pageFlip) {
-                        if (currentScale > 1) {
-                            currentScale = 1;
-                            applyTransform(true);
-                        }
-                        pageFlip.turnToPage(targetPage - 1);
-                        updatePageIndicator(targetPage - 1);
-                        jumpModal.style.display = 'none';
-                    }
-                }
-
-                jumpGoBtn.addEventListener('click', executeJumpPage);
-                jumpInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') executeJumpPage();
-                });
-
-            } catch (error) {
-                document.getElementById('loading').innerText = 'Gagal memuat PDF. Pastikan nama file sesuai dan berada di folder yang sama.';
-                console.error(error);
-            }
-        }
-
-        // --- LOGIKA CUBIT 2 JARI TERPUSAT, KETUK 2X (DOUBLE-TAP), & GESER LAYAR ---
-        let initialPinchDistance = null;
-        let initialScale = 1;
-        let lastPinchCenter = { x: 0, y: 0 };
-        let isDragging = false;
-        let startDragX = 0;
-        let startDragY = 0;
-
-        // Variabel deteksi Ketuk 2x (Double-Tap)
-        let lastTapTime = 0;
-        let lastTapX = 0;
-        let lastTapY = 0;
-        let touchMoved = false;
-
-        function getTouchDistance(touches) {
-            const dx = touches[0].clientX - touches[1].clientX;
-            const dy = touches[0].clientY - touches[1].clientY;
-            return Math.hypot(dx, dy);
-        }
-
-        function getTouchMidpoint(touches) {
-            return {
-                x: (touches[0].clientX + touches[1].clientX) / 2,
-                y: (touches[0].clientY + touches[1].clientY) / 2
-            };
-        }
-
-        zoomWrapper.addEventListener('touchstart', (e) => {
-            // Tutup pop-up lompat halaman jika layar disentuh
-            if (jumpModal.style.display === 'block') {
-                jumpModal.style.display = 'none';
-            }
-
-            if (e.touches.length >= 2) {
-                if (!isPinching && pageFlip) {
-                    pageIndexBeforePinch = pageFlip.getCurrentPageIndex();
-                }
-                isPinching = true;
-                isDragging = false;
-                touchMoved = true;
-                initialPinchDistance = getTouchDistance(e.touches);
-                lastPinchCenter = getTouchMidpoint(e.touches);
-                initialScale = currentScale;
-                syncFlipLockState();
-
-                e.preventDefault();
-                e.stopImmediatePropagation();
-
-                if (pageFlip && pageFlip.getState() !== 'read') {
-                    pageFlip.turnToPage(pageIndexBeforePinch);
-                }
-            } else if (e.touches.length === 1) {
-                touchMoved = false;
-                if (isPinching || Date.now() < pinchCooldownUntil) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    return;
-                }
-                if (currentScale > 1) {
-                    isDragging = true;
-                    startDragX = e.touches[0].clientX - translateX;
-                    startDragY = e.touches[0].clientY - translateY;
-                    e.stopImmediatePropagation();
-                }
-            }
-        }, { passive: false, capture: true });
-
-        zoomWrapper.addEventListener('touchmove', (e) => {
-            touchMoved = true;
-            if (e.touches.length >= 2 || isPinching) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-
-                if (e.touches.length >= 2 && initialPinchDistance !== null) {
-                    const currentDistance = getTouchDistance(e.touches);
-                    const currentMid = getTouchMidpoint(e.touches);
-                    const pinchRatio = currentDistance / initialPinchDistance;
-                    const targetScale = initialScale * pinchRatio;
-
-                    // Ikuti pergeseran titik tengah kedua jari sambil memperbesar/memperkecil
-                    translateX += (currentMid.x - lastPinchCenter.x);
-                    translateY += (currentMid.y - lastPinchCenter.y);
-                    lastPinchCenter = currentMid;
-
-                    zoomAtPoint(targetScale, currentMid.x, currentMid.y, true);
-                }
-            } else if (e.touches.length === 1) {
-                if (Date.now() < pinchCooldownUntil) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    return;
-                }
-                if (isDragging && currentScale > 1) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    translateX = e.touches[0].clientX - startDragX;
-                    translateY = e.touches[0].clientY - startDragY;
-                    applyTransform(true);
-                }
-            }
-        }, { passive: false, capture: true });
-
-        zoomWrapper.addEventListener('touchend', (e) => {
-            if (isPinching) {
-                e.stopImmediatePropagation();
-                if (e.touches.length === 0) {
-                    isPinching = false;
-                    initialPinchDistance = null;
-                    pinchCooldownUntil = Date.now() + 350;
-                    setTimeout(syncFlipLockState, 360);
-                }
-                return;
-            }
-
-            // Deteksi Ketuk 2x (Double-Tap) pada layar sentuh HP
-            if (e.touches.length === 0 && !touchMoved && e.changedTouches.length === 1) {
-                const now = Date.now();
-                const tapX = e.changedTouches[0].clientX;
-                const tapY = e.changedTouches[0].clientY;
-                const timeDiff = now - lastTapTime;
-                const distDiff = Math.hypot(tapX - lastTapX, tapY - lastTapY);
-
-                if (timeDiff > 40 && timeDiff < 320 && distDiff < 35) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    if (currentScale > 1.05) {
-                        zoomAtPoint(1, tapX, tapY, false);
-                    } else {
-                        zoomAtPoint(doubleTapZoomScale, tapX, tapY, false);
-                    }
-                    lastTapTime = 0;
-                    isDragging = false;
-                    return;
-                }
-                lastTapTime = now;
-                lastTapX = tapX;
-                lastTapY = tapY;
-            }
-
-            if (e.touches.length === 0) {
-                isDragging = false;
-            }
-        }, { capture: true });
-
-        zoomWrapper.addEventListener('touchcancel', () => {
-            isPinching = false;
-            isDragging = false;
-            initialPinchDistance = null;
-            pinchCooldownUntil = Date.now() + 350;
-            setTimeout(syncFlipLockState, 360);
-        }, { capture: true });
-
-        // Dukungan Double-Click di Laptop/PC untuk Zoom langsung ke titik kursor
-        zoomWrapper.addEventListener('dblclick', (e) => {
-            e.preventDefault();
-            if (currentScale > 1.05) {
-                zoomAtPoint(1, e.clientX, e.clientY, false);
-            } else {
-                zoomAtPoint(doubleTapZoomScale, e.clientX, e.clientY, false);
-            }
-        });
-
-        // Dukungan geser pakai mouse di laptop/PC saat sedang diperbesar
-        zoomWrapper.addEventListener('mousedown', (e) => {
-            if (jumpModal.style.display === 'block') {
-                jumpModal.style.display = 'none';
-            }
-            if (currentScale > 1) {
-                isDragging = true;
-                startDragX = e.clientX - translateX;
-                startDragY = e.clientY - translateY;
-                zoomWrapper.style.cursor = 'grabbing';
-            }
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (isDragging && currentScale > 1) {
-                translateX = e.clientX - startDragX;
-                translateY = e.clientY - startDragY;
-                applyTransform(true);
-            }
-        });
-
-        window.addEventListener('mouseup', () => {
-            isDragging = false;
-            zoomWrapper.style.cursor = 'default';
-        });
-
-        loadFlipbook();
-    </script>
+      }
+    }
+
+    // 3. Inisialisasi PageFlip
+    const pageFlip = new St.PageFlip(flipbookEl, {
+      width: PAGE_WIDTH,
+      height: PAGE_HEIGHT,
+      size: "stretch",
+      minWidth: 280,
+      maxWidth: 900,
+      minHeight: 396,
+      maxHeight: 1273,
+      maxShadowOpacity: 0.45,
+      showCover: true,
+      mobileScrollSupport: false,
+      useMouseEvents: true
+    });
+
+    pageFlip.loadFromHTML(document.querySelectorAll(".page"));
+
+    // 4. Update Indikator & Trigger Preload saat halaman dibalik
+    function updateUI() {
+      const idx = pageFlip.getCurrentPageIndex();
+      indicatorEl.textContent = `${idx + 1} / ${TOTAL_PAGES}`;
+      preloadNeighbors(idx);
+    }
+
+    pageFlip.on("flip", updateUI);
+    updateUI();
+
+    // Lompat ke halaman saat kotak indikator diklik
+    indicatorEl.addEventListener("click", () => {
+      const input = prompt(`Lompat ke halaman (1 - ${TOTAL_PAGES}):`);
+      const num = parseInt(input, 10);
+      if (num >= 1 && num <= TOTAL_PAGES) {
+        preloadNeighbors(num - 1);
+        pageFlip.flip(num - 1);
+      }
+    });
+
+    // 5. Navigasi Tombol Toolbar
+    document.getElementById("btn-first").addEventListener("click", () => pageFlip.flip(0));
+    document.getElementById("btn-prev").addEventListener("click", () => pageFlip.flipPrev());
+    document.getElementById("btn-next").addEventListener("click", () => pageFlip.flipNext());
+    document.getElementById("btn-last").addEventListener("click", () => pageFlip.flip(TOTAL_PAGES - 1));
+
+    // 6. Sistem Zoom (Tombol, Double-Tap, Cubit Dua Jari) + Pengunci Flip
+    let scale = 1;
+    let translateX = 0;
+    let translateY = 0;
+    const MIN_SCALE = 1;
+    const MAX_SCALE = 3.5;
+
+    function applyTransform(animate = true) {
+      if (scale <= 1) {
+        scale = 1;
+        translateX = 0;
+        translateY = 0;
+      }
+      zoomWrapper.classList.toggle("no-transition", !animate);
+      zoomWrapper.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+      zoomLevelEl.textContent = `${Math.round(scale * 100)}%`;
+
+      // Kunci pembalikan halaman saat sedang di-zoom agar geser layar tidak membalik halaman
+      pageFlip.update({ useMouseEvents: scale === 1 });
+    }
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      scale = Math.min(MAX_SCALE, +(scale + 0.4).toFixed(2));
+      applyTransform(true);
+    });
+
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      scale = Math.max(MIN_SCALE, +(scale - 0.4).toFixed(2));
+      applyTransform(true);
+    });
+
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => {
+      scale = 1;
+      translateX = 0;
+      translateY = 0;
+      applyTransform(true);
+    });
+
+    // Double-Tap / Double-Click untuk Zoom Cepat
+    let lastTapTime = 0;
+    viewportEl.addEventListener("touchend", (e) => {
+      if (e.touches.length > 0) return;
+      const now = Date.now();
+      if (now - lastTapTime < 280) {
+        e.preventDefault();
+        scale = scale > 1 ? 1 : 2.2;
+        translateX = 0;
+        translateY = 0;
+        applyTransform(true);
+      }
+      lastTapTime = now;
+    });
+
+    viewportEl.addEventListener("dblclick", () => {
+      scale = scale > 1 ? 1 : 2.2;
+      translateX = 0;
+      translateY = 0;
+      applyTransform(true);
+    });
+
+    // Cubit Dua Jari (Pinch-to-Zoom) + Pengunci Flip Saat 2 Jari Menyentuh Layar
+    let isPinching = false;
+    let initialPinchDist = 0;
+    let initialScale = 1;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    function getTouchDistance(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    // Tangkap sentuhan di fase capture (true) agar PageFlip tidak membajak gestur 2 jari
+    viewportEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        isPinching = true;
+        isDragging = false;
+        initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+        initialScale = scale;
+        e.stopPropagation();
+        e.preventDefault();
+      } else if (e.touches.length === 1 && scale > 1) {
+        isDragging = true;
+        dragStartX = e.touches[0].clientX - translateX;
+        dragStartY = e.touches[0].clientY - translateY;
+        e.stopPropagation();
+      }
+    }, { capture: true, passive: false });
+
+    viewportEl.addEventListener("touchmove", (e) => {
+      if (isPinching && e.touches.length === 2) {
+        e.stopPropagation();
+        e.preventDefault();
+        const currentDist = getTouchDistance(e.touches[0], e.touches[1]);
+        const ratio = currentDist / initialPinchDist;
+        scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, initialScale * ratio));
+        applyTransform(false);
+      } else if (isDragging && e.touches.length === 1 && scale > 1) {
+        e.stopPropagation();
+        e.preventDefault();
+        translateX = e.touches[0].clientX - dragStartX;
+        translateY = e.touches[0].clientY - dragStartY;
+        applyTransform(false);
+      }
+    }, { capture: true, passive: false });
+
+    viewportEl.addEventListener("touchend", (e) => {
+      if (isPinching && e.touches.length < 2) {
+        isPinching = false;
+        applyTransform(true);
+        e.stopPropagation();
+      }
+      if (e.touches.length === 0) {
+        isDragging = false;
+      }
+    }, { capture: true });
+
+    // Geser (Pan) memakai Mouse saat Zoom di Desktop
+    viewportEl.addEventListener("mousedown", (e) => {
+      if (scale <= 1) return;
+      isDragging = true;
+      viewportEl.classList.add("grabbing");
+      dragStartX = e.clientX - translateX;
+      dragStartY = e.clientY - translateY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging || scale <= 1) return;
+      translateX = e.clientX - dragStartX;
+      translateY = e.clientY - dragStartY;
+      applyTransform(false);
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (isDragging) {
+        isDragging = false;
+        viewportEl.classList.remove("grabbing");
+      }
+    });
+  </script>
 </body>
 </html>
