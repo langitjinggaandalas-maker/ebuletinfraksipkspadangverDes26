@@ -19,34 +19,40 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             min-height: 100vh;
             font-family: sans-serif;
             overflow: hidden;
             touch-action: none;
         }
 
-        /* Header tetap di paling atas */
-        #top-header {
+        /* Bagian Atas Tetap (Header + Bilah Tombol) */
+        #top-bar-container {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
-            height: 44px;
-            background-color: rgba(20, 30, 40, 0.94);
+            z-index: 200;
+            background-color: rgba(20, 30, 40, 0.95);
             border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            user-select: none;
+        }
+
+        /* Judul Header Oranye */
+        #top-header {
+            width: 100%;
+            height: 40px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 0 12px;
-            z-index: 200;
-            backdrop-filter: blur(4px);
-            user-select: none;
+            padding: 0 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
         #top-header span {
             color: #ff7f00;
             font-weight: bold;
-            font-size: clamp(13px, 3.2vw, 17px);
+            font-size: clamp(12.5px, 3.3vw, 17px);
             text-align: center;
             letter-spacing: 0.3px;
             white-space: nowrap;
@@ -54,25 +60,87 @@
             text-overflow: ellipsis;
         }
 
+        /* Bilah Tombol di Bawah Header (1 baris ringkas, responsif di HP) */
+        .controls {
+            width: 100%;
+            min-height: 46px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 5px 6px;
+        }
+        button {
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            background: #ecf0f1;
+            color: #2c3e50;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+            user-select: none;
+            white-space: nowrap;
+            min-height: 32px;
+        }
+        button:hover {
+            background: #bdc3c7;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
+        #mode-btn {
+            background: #ff7f00;
+            color: #ffffff;
+        }
+        #mode-btn:hover {
+            background: #e67300;
+        }
+        .zoom-badge {
+            color: #ecf0f1;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 38px;
+            text-align: center;
+        }
+
+        /* Penyesuaian khusus layar HP kecil agar semua tombol tetap muat & mudah ditekan */
+        @media (max-width: 480px) {
+            .controls {
+                gap: 4px;
+                padding: 4px 4px;
+            }
+            button {
+                padding: 6px 7px;
+                font-size: 11px;
+            }
+            .zoom-badge {
+                font-size: 11px;
+                min-width: 34px;
+            }
+        }
+
         #loading {
             color: white;
             font-size: 17px;
             text-align: center;
             padding: 0 20px;
-            margin-top: 44px;
+            margin-top: 110px;
         }
 
-        /* Area pembungkus buku dibuat maksimal memenuhi tinggi & lebar layar */
+        /* Area pembungkus buku memenuhi sisa layar di bawah header & tombol */
         #zoom-wrapper {
             display: none;
             width: 100vw;
-            height: calc(100vh - 98px); /* Tinggi penuh dikurangi header (44px) dan kontrol bawah (54px) */
-            margin-top: 44px;
+            height: calc(100vh - 88px);
+            margin-top: 88px;
             align-items: center;
             justify-content: center;
             overflow: hidden;
             position: relative;
-            padding: 4px;
+            padding: 6px;
         }
         #zoom-target {
             width: 100%;
@@ -101,12 +169,12 @@
             display: none;
             position: fixed;
             right: 12px;
-            bottom: 60px;
+            bottom: 14px;
             background: rgba(20, 30, 40, 0.9);
             color: #ecf0f1;
             border: 1px solid rgba(255, 255, 255, 0.25);
             border-radius: 6px;
-            padding: 5px 10px;
+            padding: 6px 11px;
             text-align: center;
             font-size: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.45);
@@ -127,62 +195,26 @@
             color: #ff7f00;
             white-space: nowrap;
         }
-
-        /* Bilah tombol bawah */
-        .controls {
-            height: 54px;
-            width: 100%;
-            background-color: rgba(20, 30, 40, 0.85);
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: nowrap;
-            gap: 6px;
-            z-index: 150;
-            padding: 4px 8px;
-        }
-        button {
-            padding: 7px 11px;
-            font-size: 12px;
-            cursor: pointer;
-            background: #ecf0f1;
-            color: #2c3e50;
-            border: none;
-            border-radius: 5px;
-            font-weight: bold;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.25);
-            user-select: none;
-            white-space: nowrap;
-        }
-        button:hover {
-            background: #bdc3c7;
-        }
-        button:active {
-            transform: scale(0.96);
-        }
-        #mode-btn {
-            background: #ff7f00;
-            color: #ffffff;
-        }
-        #mode-btn:hover {
-            background: #e67300;
-        }
-        .zoom-badge {
-            color: #ecf0f1;
-            font-size: 12px;
-            font-weight: bold;
-            min-width: 42px;
-            text-align: center;
-        }
     </style>
 </head>
 <body>
 
-    <!-- Header Tetap di Paling Atas -->
-    <header id="top-header">
-        <span>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</span>
-    </header>
+    <!-- Bagian Atas Tetap: Judul Header + Semua Tombol Kontrol -->
+    <div id="top-bar-container">
+        <header id="top-header">
+            <span>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</span>
+        </header>
+
+        <div class="controls" id="controls">
+            <button id="prev-btn" title="Halaman Sebelumnya">◀️ Kembali</button>
+            <button id="zoom-out-btn" title="Perkecil">➖</button>
+            <span class="zoom-badge" id="zoom-level-text">100%</span>
+            <button id="zoom-in-btn" title="Perbesar">➕</button>
+            <button id="zoom-reset-btn" title="Ukuran Normal">Reset</button>
+            <button id="mode-btn" title="Ubah Tampilan 1 atau 2 Halaman">📖 1 Hal</button>
+            <button id="next-btn" title="Halaman Berikutnya">Lanjut ▶️</button>
+        </div>
+    </div>
 
     <div id="loading">Memuat halaman buletin fraksi edisi Desember 2026... Mohon tunggu.</div>
 
@@ -198,17 +230,6 @@
             <div id="book-container"></div>
         </div>
     </div>
-    
-    <!-- Tombol navigasi, mode halaman & zoom -->
-    <div class="controls" id="controls">
-        <button id="prev-btn">↪️ Kembali</button>
-        <button id="zoom-out-btn" title="Perkecil">➖</button>
-        <span class="zoom-badge" id="zoom-level-text">100%</span>
-        <button id="zoom-in-btn" title="Perbesar">➕</button>
-        <button id="zoom-reset-btn" title="Ukuran Normal">Reset</button>
-        <button id="mode-btn" title="Ubah Tampilan 1 atau 2 Halaman">📖 1 Hal</button>
-        <button id="next-btn">Lanjut ▶️</button>
-    </div>
 
     <script>
         const pdfUrl = 'E-BULETIN_FRAKSI PKS DPRD PADANG_EDISI II.pdf'; 
@@ -217,8 +238,8 @@
 
         let pageFlip = null;
         let totalPagesCount = 0;
-        let baseAspectRatio = 1.414; // Rasio standar A4
-        let isSinglePageMode = window.innerWidth < 768; // Otomatis 1 halaman di HP, 2 halaman di layar lebar
+        let baseAspectRatio = 1.414;
+        let isSinglePageMode = window.innerWidth < 768;
 
         // Variabel pengaturan Zoom & Geser (Pan) hingga 500%
         let currentScale = 1;
@@ -227,11 +248,19 @@
         let translateX = 0;
         let translateY = 0;
 
+        const topBarContainer = document.getElementById('top-bar-container');
         const zoomWrapper = document.getElementById('zoom-wrapper');
         const zoomTarget = document.getElementById('zoom-target');
         const zoomLevelText = document.getElementById('zoom-level-text');
         const pageStatus = document.getElementById('page-status');
         const modeBtn = document.getElementById('mode-btn');
+
+        // Menyesuaikan tinggi area baca secara otomatis berdasarkan tinggi aktual header + tombol di HP/Desktop
+        function adjustWorkspaceHeight() {
+            const topHeight = topBarContainer.offsetHeight || 88;
+            zoomWrapper.style.marginTop = `${topHeight}px`;
+            zoomWrapper.style.height = `calc(100vh - ${topHeight}px)`;
+        }
 
         function clampPan() {
             if (currentScale <= 1) {
@@ -239,7 +268,6 @@
                 translateY = 0;
                 return;
             }
-            // Batas geser dinamis agar seluruh sudut halaman tetap bisa dijangkau saat zoom 500%
             const maxOffsetX = (zoomWrapper.clientWidth * (currentScale - 1)) / 2 + 120;
             const maxOffsetY = (zoomWrapper.clientHeight * (currentScale - 1)) / 2 + 120;
             translateX = Math.max(-maxOffsetX, Math.min(maxOffsetX, translateX));
@@ -282,6 +310,7 @@
         }
 
         function buildPageFlip(startPageIndex = 0) {
+            adjustWorkspaceHeight();
             const container = document.getElementById('book-container');
             const availWidth = zoomWrapper.clientWidth - 16;
             const availHeight = zoomWrapper.clientHeight - 16;
@@ -289,7 +318,6 @@
             let targetHeight = availHeight;
             let targetWidth = Math.round(targetHeight / baseAspectRatio);
 
-            // Hitung lebar ideal agar memenuhi layar tanpa menyusut
             if (isSinglePageMode) {
                 if (targetWidth > availWidth) {
                     targetWidth = availWidth;
@@ -304,7 +332,6 @@
 
             if (pageFlip) {
                 pageFlip.destroy();
-                // Kembalikan elemen halaman bersih ke dalam container
                 container.innerHTML = '';
                 cachedPages.forEach(pageEl => container.appendChild(pageEl));
             }
@@ -336,7 +363,6 @@
                 totalPagesCount = pdf.numPages;
                 const container = document.getElementById('book-container');
 
-                // Skala render 2.8 agar huruf tetap tajam meski di-zoom hingga 500%
                 const renderScale = 2.8;
                 const firstPage = await pdf.getPage(1);
                 const viewport = firstPage.getViewport({ scale: renderScale });
@@ -365,13 +391,12 @@
                 }
 
                 document.getElementById('loading').style.display = 'none';
-                zoomWrapper.style.display = 'flex';
                 document.getElementById('controls').style.display = 'flex';
+                zoomWrapper.style.display = 'flex';
                 document.getElementById('page-indicator-box').style.display = 'block';
 
                 buildPageFlip(0);
 
-                // Tombol ganti mode 1 Halaman <-> 2 Halaman
                 modeBtn.addEventListener('click', () => {
                     const currentIdx = pageFlip ? pageFlip.getCurrentPageIndex() : 0;
                     currentScale = 1;
@@ -380,7 +405,6 @@
                     buildPageFlip(currentIdx);
                 });
 
-                // Sesuaikan ulang ukuran jika layar diputar (rotasi HP / resize jendela)
                 let resizeTimer;
                 window.addEventListener('resize', () => {
                     clearTimeout(resizeTimer);
