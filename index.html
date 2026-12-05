@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</title>
-    <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -133,14 +132,14 @@
             justify-content: center;
             overflow: hidden;
             position: relative;
-            padding: 6px;
+            padding: 8px;
             touch-action: none;
         }
         #zoom-target {
             width: 100%;
             height: 100%;
             transform-origin: center center;
-            transition: transform 0.12s ease-out;
+            transition: transform 0.14s ease-out;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -148,25 +147,43 @@
         #zoom-target.no-transition {
             transition: none;
         }
-        #book-container {
-            box-shadow: 0 15px 35px rgba(0,0,0,0.55);
+
+        /* Panggung 3D Buku Tunggal (Custom CSS 3D Page Turn) */
+        #book-stage {
+            position: relative;
+            perspective: 1800px;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+            background-color: #ffffff;
+            border-radius: 2px;
             flex-shrink: 0;
         }
-        #book-container.lock-flip {
-            pointer-events: none !important;
-        }
-        .page {
-            background-color: white;
+        .page-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
             overflow: hidden;
-            position: relative;
+            backface-visibility: hidden;
+            will-change: transform;
         }
-        .page img {
+        .page-layer img {
             width: 100%;
             height: 100%;
             object-fit: contain;
             display: block;
             user-select: none;
             -webkit-user-drag: none;
+        }
+
+        /* Bayangan lipatan kertas saat animasi 3D berjalan */
+        .page-shadow {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(to right, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.04) 25%, rgba(0,0,0,0) 60%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
         }
 
         /* Kotak indikator halaman di pojok kanan bawah */
@@ -278,7 +295,16 @@
 
     <div id="zoom-wrapper">
         <div id="zoom-target">
-            <div id="book-container"></div>
+            <div id="book-stage">
+                <div class="page-layer" id="layer-base">
+                    <img id="img-base" alt="Halaman Dasar">
+                    <div class="page-shadow" id="shadow-base"></div>
+                </div>
+                <div class="page-layer" id="layer-flip">
+                    <img id="img-flip" alt="Halaman Aktif">
+                    <div class="page-shadow" id="shadow-flip"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -288,10 +314,10 @@
         const imagePrefix = 'hal-';
         const imageExtension = '.webp';
 
-        let pageFlip = null;
-        let currentPageIndex = 0;
+        let currentPage = 1; // 1 s.d. 20
         let baseAspectRatio = 1.414;
-        let isFlipping = false;
+        let isAnimating = false;
+        const preloadedCache = new Map();
 
         let currentScale = 1;
         const minScale = 1;
@@ -302,12 +328,18 @@
 
         let isPinching = false;
         let pinchCooldownUntil = 0;
-        let pageIndexBeforePinch = 0;
 
         const topBarContainer = document.getElementById('top-bar-container');
         const zoomWrapper = document.getElementById('zoom-wrapper');
         const zoomTarget = document.getElementById('zoom-target');
-        const bookContainer = document.getElementById('book-container');
+        const bookStage = document.getElementById('book-stage');
+        const layerBase = document.getElementById('layer-base');
+        const layerFlip = document.getElementById('layer-flip');
+        const imgBase = document.getElementById('img-base');
+        const imgFlip = document.getElementById('img-flip');
+        const shadowBase = document.getElementById('shadow-base');
+        const shadowFlip = document.getElementById('shadow-flip');
+
         const zoomLevelText = document.getElementById('zoom-level-text');
         const pageIndicatorBox = document.getElementById('page-indicator-box');
         const pageStatus = document.getElementById('page-status');
@@ -315,25 +347,46 @@
         const jumpInput = document.getElementById('jump-input');
         const jumpGoBtn = document.getElementById('jump-go-btn');
 
-        const cachedPages = [];
-
-        function getPageImageUrl(pageNum) {
+        function getPageUrl(pageNum) {
             return `${imageFolder}/${imagePrefix}${pageNum}${imageExtension}`;
         }
 
-        function adjustWorkspaceHeight() {
+        function preloadPage(pageNum) {
+            if (pageNum < 1 || pageNum > totalPagesCount) return;
+            if (!preloadedCache.has(pageNum)) {
+                const img = new Image();
+                img.src = getPageUrl(pageNum);
+                preloadedCache.set(pageNum, img);
+            }
+        }
+
+        function preloadNeighbors(pageNum) {
+            preloadPage(pageNum);
+            preloadPage(pageNum + 1);
+            preloadPage(pageNum + 2);
+            preloadPage(pageNum + 3);
+            preloadPage(pageNum - 1);
+            preloadPage(pageNum - 2);
+        }
+
+        function fitBookStage() {
             const topHeight = topBarContainer.offsetHeight || 86;
             zoomWrapper.style.marginTop = `${topHeight}px`;
             zoomWrapper.style.height = `calc(100vh - ${topHeight}px)`;
-        }
 
-        function syncFlipLockState() {
-            const shouldLock = currentScale > 1.02 || isPinching || Date.now() < pinchCooldownUntil;
-            if (shouldLock) {
-                bookContainer.classList.add('lock-flip');
-            } else {
-                bookContainer.classList.remove('lock-flip');
+            const availWidth = Math.max(240, zoomWrapper.clientWidth - 16);
+            const availHeight = Math.max(320, zoomWrapper.clientHeight - 16);
+
+            let stageHeight = availHeight;
+            let stageWidth = Math.round(stageHeight / baseAspectRatio);
+
+            if (stageWidth > availWidth) {
+                stageWidth = availWidth;
+                stageHeight = Math.round(stageWidth * baseAspectRatio);
             }
+
+            bookStage.style.width = `${stageWidth}px`;
+            bookStage.style.height = `${stageHeight}px`;
         }
 
         function clampPan() {
@@ -355,7 +408,7 @@
                 zoomTarget.classList.remove('no-transition');
             }
 
-            if (currentScale <= 1) {
+            if (currentScale <= 1.01) {
                 currentScale = 1;
                 translateX = 0;
                 translateY = 0;
@@ -364,12 +417,11 @@
             }
             zoomTarget.style.transform = `translate(${translateX}px, ${translateY}px) scale(${currentScale})`;
             zoomLevelText.innerText = `${Math.round(currentScale * 100)}%`;
-            syncFlipLockState();
         }
 
         function zoomAtPoint(newScale, clientX, clientY, instant = false) {
             const clampedScale = Math.min(maxScale, Math.max(minScale, newScale));
-            if (clampedScale <= 1) {
+            if (clampedScale <= 1.01) {
                 currentScale = 1;
                 translateX = 0;
                 translateY = 0;
@@ -391,112 +443,100 @@
             applyTransform(instant);
         }
 
-        function preloadAdjacentPages(index) {
-            const targets = [index, index + 1, index + 2, index + 3, index - 1];
-            targets.forEach(idx => {
-                if (idx >= 0 && idx < cachedPages.length) {
-                    const img = cachedPages[idx].querySelector('img');
-                    if (img && img.loading === 'lazy') {
-                        img.loading = 'eager';
-                    }
-                }
-            });
+        function updateIndicator() {
+            pageStatus.innerText = `${currentPage} / ${totalPagesCount}`;
+            jumpInput.value = currentPage;
+            preloadNeighbors(currentPage);
         }
 
-        function updatePageIndicator(index) {
-            currentPageIndex = index;
-            const currentPageNum = index + 1;
-            pageStatus.innerText = `${currentPageNum} / ${totalPagesCount}`;
-            jumpInput.value = currentPageNum;
-            preloadAdjacentPages(index);
+        // Reset lapisan 3D ke kondisi diam bersih
+        function resetLayersToCurrent() {
+            layerFlip.style.transition = 'none';
+            layerFlip.style.transformOrigin = 'left center';
+            layerFlip.style.transform = 'rotateY(0deg)';
+            layerFlip.style.zIndex = '2';
+            imgFlip.src = getPageUrl(currentPage);
+            shadowFlip.style.opacity = '0';
+
+            layerBase.style.transition = 'none';
+            layerBase.style.transform = 'none';
+            layerBase.style.zIndex = '1';
+            imgBase.src = getPageUrl(currentPage);
+            shadowBase.style.opacity = '0';
         }
 
-        function stepPage(direction) {
-            if (!pageFlip || isFlipping) return;
+        // Animasi lipat 3D 1 halaman (maju = +1, mundur = -1)
+        function flipToPage(targetPage) {
+            if (isAnimating) return;
+            const clampedTarget = Math.max(1, Math.min(totalPagesCount, targetPage));
+            if (clampedTarget === currentPage) return;
 
-            if (currentScale > 1.02) {
+            if (currentScale > 1.01) {
                 currentScale = 1;
                 applyTransform(true);
             }
 
-            const currentIdx = pageFlip.getCurrentPageIndex();
-            const targetIdx = Math.max(0, Math.min(totalPagesCount - 1, currentIdx + direction));
-            if (targetIdx === currentIdx) return;
+            isAnimating = true;
+            const isForward = clampedTarget > currentPage;
+            preloadNeighbors(clampedTarget);
 
-            isFlipping = true;
-            preloadAdjacentPages(targetIdx);
+            if (isForward) {
+                // Halaman tujuan berada di lapisan bawah, halaman aktif terlipat ke kiri (-95deg)
+                imgBase.src = getPageUrl(clampedTarget);
+                shadowBase.style.opacity = '0.65';
 
-            if (direction > 0) {
-                pageFlip.flipNext();
+                layerFlip.style.transition = 'none';
+                layerFlip.style.transformOrigin = 'left center';
+                layerFlip.style.transform = 'rotateY(0deg)';
+                imgFlip.src = getPageUrl(currentPage);
+                shadowFlip.style.opacity = '0';
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        layerFlip.style.transition = 'transform 0.34s cubic-bezier(0.25, 0.8, 0.25, 1)';
+                        layerFlip.style.transform = 'rotateY(-95deg)';
+                        shadowFlip.style.opacity = '0.8';
+                        shadowBase.style.opacity = '0';
+                    });
+                });
             } else {
-                pageFlip.flipPrev();
+                // Mundur: halaman saat ini di dasar, halaman tujuan turun menutup dari kiri (-95deg -> 0deg)
+                imgBase.src = getPageUrl(currentPage);
+                shadowBase.style.opacity = '0';
+
+                layerFlip.style.transition = 'none';
+                layerFlip.style.transformOrigin = 'left center';
+                imgFlip.src = getPageUrl(clampedTarget);
+                layerFlip.style.transform = 'rotateY(-95deg)';
+                shadowFlip.style.opacity = '0.8';
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        layerFlip.style.transition = 'transform 0.34s cubic-bezier(0.25, 0.8, 0.25, 1)';
+                        layerFlip.style.transform = 'rotateY(0deg)';
+                        shadowFlip.style.opacity = '0';
+                        shadowBase.style.opacity = '0.5';
+                    });
+                });
             }
 
             setTimeout(() => {
-                if (pageFlip) {
-                    const actualIdx = pageFlip.getCurrentPageIndex();
-                    if (actualIdx === currentIdx) {
-                        pageFlip.turnToPage(targetIdx);
-                        updatePageIndicator(targetIdx);
-                    }
-                }
-                isFlipping = false;
-            }, 420);
+                currentPage = clampedTarget;
+                resetLayersToCurrent();
+                updateIndicator();
+                isAnimating = false;
+            }, 355);
         }
 
-        function initPageFlipOnce() {
-            adjustWorkspaceHeight();
-            const availWidth = Math.max(260, zoomWrapper.clientWidth - 16);
-            const availHeight = Math.max(350, zoomWrapper.clientHeight - 16);
-
-            let targetHeight = availHeight;
-            let targetWidth = Math.round(targetHeight / baseAspectRatio);
-
-            if (targetWidth > availWidth) {
-                targetWidth = availWidth;
-                targetHeight = Math.round(targetWidth * baseAspectRatio);
-            }
-
-            // Kunci ukuran wadah buku tepat 1 halaman tunggal agar PC/Laptop tidak membentang 2 halaman
-            bookContainer.style.width = `${targetWidth}px`;
-            bookContainer.style.height = `${targetHeight}px`;
-
-            pageFlip = new St.PageFlip(bookContainer, {
-                width: targetWidth,
-                height: targetHeight,
-                size: 'fixed',
-                usePortrait: true,
-                showCover: false,
-                mobileScrollSupport: false,
-                disableFlipByClick: true,
-                swipeDistance: 60
-            });
-
-            pageFlip.loadFromHTML(document.querySelectorAll('.page'));
-            updatePageIndicator(0);
-            syncFlipLockState();
-
-            pageFlip.on('flip', (e) => {
-                if (isPinching || Date.now() < pinchCooldownUntil) {
-                    setTimeout(() => {
-                        if (pageFlip && pageFlip.getCurrentPageIndex() !== pageIndexBeforePinch) {
-                            pageFlip.turnToPage(pageIndexBeforePinch);
-                        }
-                    }, 10);
-                    return;
-                }
-                updatePageIndicator(e.data);
-            });
-        }
-
+        // Event tombol navigasi & zoom
         document.getElementById('prev-btn').addEventListener('click', (e) => {
             e.stopPropagation();
-            stepPage(-1);
+            flipToPage(currentPage - 1);
         });
 
         document.getElementById('next-btn').addEventListener('click', (e) => {
             e.stopPropagation();
-            stepPage(1);
+            flipToPage(currentPage + 1);
         });
 
         document.getElementById('zoom-in-btn').addEventListener('click', (e) => {
@@ -528,16 +568,12 @@
         });
 
         function executeJumpPage() {
-            const targetPage = parseInt(jumpInput.value, 10);
-            if (!isNaN(targetPage) && targetPage >= 1 && targetPage <= totalPagesCount && pageFlip) {
-                if (currentScale > 1.02) {
-                    currentScale = 1;
-                    applyTransform(true);
-                }
-                preloadAdjacentPages(targetPage - 1);
-                pageFlip.turnToPage(targetPage - 1);
-                updatePageIndicator(targetPage - 1);
+            const target = parseInt(jumpInput.value, 10);
+            if (!isNaN(target) && target >= 1 && target <= totalPagesCount) {
                 jumpModal.style.display = 'none';
+                if (target !== currentPage) {
+                    flipToPage(target);
+                }
             }
         }
 
@@ -550,75 +586,42 @@
             if (e.key === 'Enter') executeJumpPage();
         });
 
-        window.addEventListener('resize', () => {
-            adjustWorkspaceHeight();
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement === jumpInput) return;
+            if (e.key === 'ArrowRight') flipToPage(currentPage + 1);
+            if (e.key === 'ArrowLeft') flipToPage(currentPage - 1);
         });
 
-        function renderFlipbookDOM() {
-            for (let pageNum = 1; pageNum <= totalPagesCount; pageNum++) {
-                const pageDiv = document.createElement('div');
-                pageDiv.className = 'page';
+        window.addEventListener('resize', () => {
+            fitBookStage();
+        });
 
-                const img = document.createElement('img');
-                img.src = getPageImageUrl(pageNum);
-                img.alt = `Halaman ${pageNum}`;
-                img.decoding = 'async';
-                img.loading = pageNum <= 3 ? 'eager' : 'lazy';
-
-                pageDiv.appendChild(img);
-                bookContainer.appendChild(pageDiv);
-                cachedPages.push(pageDiv);
-            }
-
-            document.getElementById('loading').style.display = 'none';
-            document.getElementById('controls').style.display = 'flex';
-            zoomWrapper.style.display = 'flex';
-            pageIndicatorBox.style.display = 'block';
-
-            requestAnimationFrame(() => {
-                initPageFlipOnce();
-            });
-        }
-
-        function initWebPFlipbook() {
-            jumpInput.max = totalPagesCount;
-
-            const coverProbe = new Image();
-            coverProbe.src = getPageImageUrl(1);
-
-            coverProbe.onload = () => {
-                if (coverProbe.naturalWidth && coverProbe.naturalHeight) {
-                    baseAspectRatio = coverProbe.naturalHeight / coverProbe.naturalWidth;
-                }
-                renderFlipbookDOM();
-            };
-
-            coverProbe.onerror = () => {
-                document.getElementById('loading').innerText =
-                    `Gagal memuat ${getPageImageUrl(1)}. Pastikan folder "${imageFolder}" dan file "${imagePrefix}1${imageExtension}" sudah diunggah ke GitHub.`;
-            };
-        }
-
+        // Pengelola gestur terpadu: Cubit 2 jari terpusat, Ketuk 2x, Swipe 1 jari (hanya saat 100%), & Pan (saat > 100%)
         let initialPinchDistance = null;
         let initialScale = 1;
         let lastPinchCenter = { x: 0, y: 0 };
-        let isDragging = false;
-        let startDragX = 0;
-        let startDragY = 0;
 
-        let lastTapTime = 0;
-        let lastTapX = 0;
-        let lastTapY = 0;
+        let isPanning = false;
+        let startPanX = 0;
+        let startPanY = 0;
+
+        let isSwiping = false;
+        let swipeDirection = 0; // 1 = maju, -1 = mundur
         let touchStartX = 0;
         let touchStartY = 0;
         let touchStartTime = 0;
         let touchMoved = false;
         let hadMultiTouch = false;
 
+        let lastTapTime = 0;
+        let lastTapX = 0;
+        let lastTapY = 0;
+
         function getTouchDistance(touches) {
-            const dx = touches[0].clientX - touches[1].clientX;
-            const dy = touches[0].clientY - touches[1].clientY;
-            return Math.hypot(dx, dy);
+            return Math.hypot(
+                touches[0].clientX - touches[1].clientX,
+                touches[0].clientY - touches[1].clientY
+            );
         }
 
         function getTouchMidpoint(touches) {
@@ -634,25 +637,24 @@
             }
 
             if (e.touches.length >= 2) {
-                if (!isPinching && pageFlip) {
-                    pageIndexBeforePinch = pageFlip.getCurrentPageIndex();
+                // Jika sempat mulai swipe 1 jari, batalkan dan kembalikan halaman ke posisi semula (hold)
+                if (isSwiping) {
+                    isSwiping = false;
+                    swipeDirection = 0;
+                    resetLayersToCurrent();
                 }
                 isPinching = true;
                 hadMultiTouch = true;
-                isDragging = false;
+                isPanning = false;
                 touchMoved = true;
                 initialPinchDistance = getTouchDistance(e.touches);
                 lastPinchCenter = getTouchMidpoint(e.touches);
                 initialScale = currentScale;
-                syncFlipLockState();
-
                 e.preventDefault();
-                e.stopImmediatePropagation();
+                return;
+            }
 
-                if (pageFlip && pageFlip.getState() !== 'read') {
-                    pageFlip.turnToPage(pageIndexBeforePinch);
-                }
-            } else if (e.touches.length === 1) {
+            if (e.touches.length === 1) {
                 touchMoved = false;
                 hadMultiTouch = false;
                 touchStartX = e.touches[0].clientX;
@@ -661,30 +663,29 @@
 
                 if (isPinching || Date.now() < pinchCooldownUntil) {
                     e.preventDefault();
-                    e.stopImmediatePropagation();
                     return;
                 }
-                if (currentScale > 1.02) {
-                    isDragging = true;
-                    startDragX = e.touches[0].clientX - translateX;
-                    startDragY = e.touches[0].clientY - translateY;
-                    e.stopImmediatePropagation();
+
+                if (currentScale > 1.01) {
+                    isPanning = true;
+                    startPanX = touchStartX - translateX;
+                    startPanY = touchStartY - translateY;
+                } else {
+                    isPanning = false;
                 }
             }
-        }, { passive: false, capture: true });
+        }, { passive: false });
 
         zoomWrapper.addEventListener('touchmove', (e) => {
             if (e.touches.length >= 2 || isPinching) {
                 touchMoved = true;
                 hadMultiTouch = true;
                 e.preventDefault();
-                e.stopImmediatePropagation();
 
                 if (e.touches.length >= 2 && initialPinchDistance !== null) {
                     const currentDistance = getTouchDistance(e.touches);
                     const currentMid = getTouchMidpoint(e.touches);
-                    const pinchRatio = currentDistance / initialPinchDistance;
-                    const targetScale = initialScale * pinchRatio;
+                    const targetScale = initialScale * (currentDistance / initialPinchDistance);
 
                     translateX += (currentMid.x - lastPinchCenter.x);
                     translateY += (currentMid.y - lastPinchCenter.y);
@@ -692,36 +693,80 @@
 
                     zoomAtPoint(targetScale, currentMid.x, currentMid.y, true);
                 }
-            } else if (e.touches.length === 1) {
-                const moveDx = e.touches[0].clientX - touchStartX;
-                const moveDy = e.touches[0].clientY - touchStartY;
-                if (Math.hypot(moveDx, moveDy) > 10) {
+                return;
+            }
+
+            if (e.touches.length === 1) {
+                if (Date.now() < pinchCooldownUntil || isAnimating) {
+                    e.preventDefault();
+                    return;
+                }
+
+                const curX = e.touches[0].clientX;
+                const curY = e.touches[0].clientY;
+                const dx = curX - touchStartX;
+                const dy = curY - touchStartY;
+
+                if (Math.hypot(dx, dy) > 8) {
                     touchMoved = true;
                 }
 
-                if (Date.now() < pinchCooldownUntil) {
+                // Mode Geser Bacaan (Pan) saat sedang di-zoom (> 100%)
+                if (isPanning && currentScale > 1.01) {
                     e.preventDefault();
-                    e.stopImmediatePropagation();
+                    translateX = curX - startPanX;
+                    translateY = curY - startPanY;
+                    applyTransform(true);
                     return;
                 }
-                if (isDragging && currentScale > 1.02) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    translateX = e.touches[0].clientX - startDragX;
-                    translateY = e.touches[0].clientY - startDragY;
-                    applyTransform(true);
+
+                // Mode Usap Lipat 3D Real-Time (HANYA saat zoom 100% & 1 jari murni)
+                if (currentScale <= 1.01 && !hadMultiTouch) {
+                    if (!isSwiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                        if (dx < 0 && currentPage < totalPagesCount) {
+                            isSwiping = true;
+                            swipeDirection = 1;
+                            imgBase.src = getPageUrl(currentPage + 1);
+                            imgFlip.src = getPageUrl(currentPage);
+                            layerFlip.style.transition = 'none';
+                            layerFlip.style.transformOrigin = 'left center';
+                        } else if (dx > 0 && currentPage > 1) {
+                            isSwiping = true;
+                            swipeDirection = -1;
+                            imgBase.src = getPageUrl(currentPage);
+                            imgFlip.src = getPageUrl(currentPage - 1);
+                            layerFlip.style.transition = 'none';
+                            layerFlip.style.transformOrigin = 'left center';
+                        }
+                    }
+
+                    if (isSwiping) {
+                        e.preventDefault();
+                        const stageW = bookStage.clientWidth || 320;
+                        const progress = Math.min(1, Math.max(0, Math.abs(dx) / (stageW * 0.75)));
+
+                        if (swipeDirection === 1) {
+                            const angle = -95 * progress;
+                            layerFlip.style.transform = `rotateY(${angle}deg)`;
+                            shadowFlip.style.opacity = `${0.75 * progress}`;
+                            shadowBase.style.opacity = `${0.5 * (1 - progress)}`;
+                        } else if (swipeDirection === -1) {
+                            const angle = -95 * (1 - progress);
+                            layerFlip.style.transform = `rotateY(${angle}deg)`;
+                            shadowFlip.style.opacity = `${0.75 * (1 - progress)}`;
+                            shadowBase.style.opacity = `${0.4 * progress}`;
+                        }
+                    }
                 }
             }
-        }, { passive: false, capture: true });
+        }, { passive: false });
 
         zoomWrapper.addEventListener('touchend', (e) => {
             if (isPinching) {
-                e.stopImmediatePropagation();
                 if (e.touches.length === 0) {
                     isPinching = false;
                     initialPinchDistance = null;
-                    pinchCooldownUntil = Date.now() + 350;
-                    setTimeout(syncFlipLockState, 360);
+                    pinchCooldownUntil = Date.now() + 320;
                 }
                 return;
             }
@@ -729,10 +774,53 @@
             if (e.touches.length === 0 && e.changedTouches.length === 1) {
                 const endX = e.changedTouches[0].clientX;
                 const endY = e.changedTouches[0].clientY;
-                const deltaX = endX - touchStartX;
-                const deltaY = endY - touchStartY;
+                const dx = endX - touchStartX;
+                const dy = endY - touchStartY;
                 const elapsed = Date.now() - touchStartTime;
 
+                // Selesaikan animasi lipat 3D jika sedang melakukan swipe
+                if (isSwiping) {
+                    const dir = swipeDirection;
+                    isSwiping = false;
+                    swipeDirection = 0;
+
+                    const stageW = bookStage.clientWidth || 320;
+                    const isQuickFlick = elapsed < 260 && Math.abs(dx) > 35;
+                    const isFarEnough = Math.abs(dx) > stageW * 0.22;
+
+                    if (isQuickFlick || isFarEnough) {
+                        // Tuntaskan lipatan ke halaman tujuan
+                        isAnimating = true;
+                        const targetPage = currentPage + dir;
+                        layerFlip.style.transition = 'transform 0.24s ease-out';
+                        layerFlip.style.transform = dir === 1 ? 'rotateY(-95deg)' : 'rotateY(0deg)';
+                        shadowFlip.style.opacity = dir === 1 ? '0.8' : '0';
+                        shadowBase.style.opacity = '0';
+
+                        setTimeout(() => {
+                            currentPage = targetPage;
+                            resetLayersToCurrent();
+                            updateIndicator();
+                            isAnimating = false;
+                        }, 250);
+                    } else {
+                        // Batalkan lipatan dengan mulus jika usapan terlalu pendek
+                        isAnimating = true;
+                        layerFlip.style.transition = 'transform 0.22s ease-out';
+                        layerFlip.style.transform = dir === 1 ? 'rotateY(0deg)' : 'rotateY(-95deg)';
+                        shadowFlip.style.opacity = dir === 1 ? '0' : '0.8';
+                        shadowBase.style.opacity = '0';
+
+                        setTimeout(() => {
+                            resetLayersToCurrent();
+                            isAnimating = false;
+                        }, 230);
+                    }
+                    isPanning = false;
+                    return;
+                }
+
+                // Deteksi Ketuk 2x (Double-Tap) untuk Zoom ke titik sentuh
                 if (!touchMoved && !hadMultiTouch) {
                     const now = Date.now();
                     const timeDiff = now - lastTapTime;
@@ -740,53 +828,40 @@
 
                     if (timeDiff > 40 && timeDiff < 320 && distDiff < 35) {
                         e.preventDefault();
-                        e.stopImmediatePropagation();
                         if (currentScale > 1.05) {
                             zoomAtPoint(1, endX, endY, false);
                         } else {
                             zoomAtPoint(doubleTapZoomScale, endX, endY, false);
                         }
                         lastTapTime = 0;
-                        isDragging = false;
+                        isPanning = false;
                         return;
                     }
                     lastTapTime = now;
                     lastTapX = endX;
                     lastTapY = endY;
                 }
-
-                if (
-                    currentScale <= 1.02 &&
-                    !hadMultiTouch &&
-                    Date.now() >= pinchCooldownUntil &&
-                    elapsed < 650 &&
-                    Math.abs(deltaX) > 50 &&
-                    Math.abs(deltaX) > Math.abs(deltaY) * 1.25
-                ) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    if (deltaX < 0) {
-                        stepPage(1);
-                    } else {
-                        stepPage(-1);
-                    }
-                }
             }
 
             if (e.touches.length === 0) {
-                isDragging = false;
+                isPanning = false;
             }
-        }, { capture: true });
+        });
 
         zoomWrapper.addEventListener('touchcancel', () => {
+            if (isSwiping) {
+                isSwiping = false;
+                swipeDirection = 0;
+                resetLayersToCurrent();
+            }
             isPinching = false;
-            isDragging = false;
+            isPanning = false;
             hadMultiTouch = false;
             initialPinchDistance = null;
-            pinchCooldownUntil = Date.now() + 350;
-            setTimeout(syncFlipLockState, 360);
-        }, { capture: true });
+            pinchCooldownUntil = Date.now() + 320;
+        });
 
+        // Dukungan Double-Click & Geser Mouse di PC/Laptop
         zoomWrapper.addEventListener('dblclick', (e) => {
             e.preventDefault();
             if (currentScale > 1.05) {
@@ -800,28 +875,53 @@
             if (jumpModal.style.display === 'block') {
                 jumpModal.style.display = 'none';
             }
-            if (currentScale > 1.02) {
-                isDragging = true;
-                startDragX = e.clientX - translateX;
-                startDragY = e.clientY - translateY;
+            if (currentScale > 1.01) {
+                isPanning = true;
+                startPanX = e.clientX - translateX;
+                startPanY = e.clientY - translateY;
                 zoomWrapper.style.cursor = 'grabbing';
             }
         });
 
         window.addEventListener('mousemove', (e) => {
-            if (isDragging && currentScale > 1.02) {
-                translateX = e.clientX - startDragX;
-                translateY = e.clientY - startDragY;
+            if (isPanning && currentScale > 1.01) {
+                translateX = e.clientX - startPanX;
+                translateY = e.clientY - startPanY;
                 applyTransform(true);
             }
         });
 
         window.addEventListener('mouseup', () => {
-            isDragging = false;
+            isPanning = false;
             zoomWrapper.style.cursor = 'default';
         });
 
-        initWebPFlipbook();
+        function initApp() {
+            jumpInput.max = totalPagesCount;
+            const probe = new Image();
+            probe.src = getPageUrl(1);
+
+            probe.onload = () => {
+                if (probe.naturalWidth && probe.naturalHeight) {
+                    baseAspectRatio = probe.naturalHeight / probe.naturalWidth;
+                }
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('controls').style.display = 'flex';
+                zoomWrapper.style.display = 'flex';
+                pageIndicatorBox.style.display = 'block';
+
+                fitBookStage();
+                resetLayersToCurrent();
+                updateIndicator();
+            };
+
+            probe.onerror = () => {
+                document.getElementById('loading').innerText =
+                    `Gagal memuat ${getPageUrl(1)}. Pastikan folder "${imageFolder}" dan file "${imagePrefix}1${imageExtension}" sudah tersedia di repositori.`;
+            };
+        }
+
+        initApp();
     </script>
 </body>
 </html>
