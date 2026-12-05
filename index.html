@@ -2,13 +2,16 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>E-Book Flipbook</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</title>
     <!-- Pustaka PDF.js untuk membaca PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <!-- Pustaka PageFlip untuk efek membalik halaman -->
     <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             margin: 0;
             padding: 0;
@@ -20,14 +23,64 @@
             min-height: 100vh;
             font-family: sans-serif;
             overflow: hidden;
+            touch-action: none;
         }
+
+        /* Header tetap di paling atas, tidak berubah saat halaman digeser atau di-zoom */
+        #top-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 48px;
+            background-color: rgba(20, 30, 40, 0.92);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 12px;
+            z-index: 200;
+            backdrop-filter: blur(4px);
+            user-select: none;
+        }
+        #top-header span {
+            color: #ff7f00; /* Oranye cerah dan tegas */
+            font-weight: bold;
+            font-size: clamp(13px, 3.2vw, 17px);
+            text-align: center;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         #loading {
             color: white;
             font-size: 18px;
-            margin-bottom: 20px;
+            text-align: center;
+            padding: 0 20px;
+            margin-top: 48px;
+        }
+
+        /* Area pembungkus untuk kebutuhan zoom dan geser (pan) */
+        #zoom-wrapper {
+            display: none;
+            width: 100vw;
+            height: calc(100vh - 118px); /* Tinggi dikurangi header (48px) dan kontrol bawah (70px) */
+            margin-top: 48px;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        #zoom-target {
+            transform-origin: center center;
+            transition: transform 0.1s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         #book-container {
-            display: none; /* Muncul setelah PDF selesai dimuat */
             box-shadow: 0 15px 35px rgba(0,0,0,0.5);
         }
         .page {
@@ -39,57 +92,175 @@
             height: 100%;
             display: block;
         }
-        .controls {
-            margin-top: 15px;
+
+        /* Kotak indikator halaman di samping paling kanan */
+        #page-indicator-box {
             display: none;
-            gap: 15px;
+            position: fixed;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(20, 30, 40, 0.85);
+            color: #ecf0f1;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            padding: 10px 12px;
+            text-align: center;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            z-index: 100;
+            backdrop-filter: blur(4px);
+            user-select: none;
+        }
+        #page-indicator-box .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #bdc3c7;
+            display: block;
+            margin-bottom: 3px;
+        }
+        #page-indicator-box .count {
+            font-weight: bold;
+            font-size: 14px;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        /* Bilah tombol bawah */
+        .controls {
+            height: 60px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            z-index: 100;
+            padding: 6px 10px;
         }
         button {
-            padding: 8px 16px;
-            font-size: 14px;
+            padding: 8px 13px;
+            font-size: 13px;
             cursor: pointer;
             background: #ecf0f1;
+            color: #2c3e50;
             border: none;
-            border-radius: 4px;
+            border-radius: 5px;
             font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            user-select: none;
         }
         button:hover {
             background: #bdc3c7;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        .zoom-badge {
+            color: #ecf0f1;
+            font-size: 13px;
+            font-weight: bold;
+            min-width: 44px;
+            text-align: center;
         }
     </style>
 </head>
 <body>
 
+    <!-- Header Tetap di Paling Atas -->
+    <header id="top-header">
+        <span>E-Buletin Fraksi PKS Kota Padang Edisi Desember 2026</span>
+    </header>
+
     <div id="loading">Memuat halaman buletin fraksi edisi Desember 2026... Mohon tunggu.</div>
-    <div id="book-container"></div>
+
+    <!-- Kotak penunjuk halaman di sisi paling kanan -->
+    <div id="page-indicator-box">
+        <span class="label">Halaman</span>
+        <span class="count" id="page-status">1 / -</span>
+    </div>
+
+    <!-- Area buku yang bisa di-zoom dan digeser -->
+    <div id="zoom-wrapper">
+        <div id="zoom-target">
+            <div id="book-container"></div>
+        </div>
+    </div>
     
+    <!-- Tombol navigasi & zoom -->
     <div class="controls" id="controls">
         <button id="prev-btn">↪️ Kembali</button>
+        <button id="zoom-out-btn" title="Perkecil">➖</button>
+        <span class="zoom-badge" id="zoom-level-text">100%</span>
+        <button id="zoom-in-btn" title="Perbesar">➕</button>
+        <button id="zoom-reset-btn" title="Ukuran Normal">Reset</button>
         <button id="next-btn">Lanjut ▶️</button>
     </div>
 
     <script>
-        // GANTI 'buku.pdf' JIKA NAMA FILE PDF ANDA BERBEDA
         const pdfUrl = 'E-BULETIN_FRAKSI PKS DPRD PADANG_EDISI II.pdf'; 
 
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
+        let pageFlip = null;
+        let totalPagesCount = 0;
+
+        // Variabel pengaturan Zoom & Geser (Pan)
+        let currentScale = 1;
+        const minScale = 1;
+        const maxScale = 3.2;
+        let translateX = 0;
+        let translateY = 0;
+
+        const zoomWrapper = document.getElementById('zoom-wrapper');
+        const zoomTarget = document.getElementById('zoom-target');
+        const zoomLevelText = document.getElementById('zoom-level-text');
+        const pageStatus = document.getElementById('page-status');
+
+        function applyTransform() {
+            if (currentScale <= 1) {
+                currentScale = 1;
+                translateX = 0;
+                translateY = 0;
+            }
+            zoomTarget.style.transform = `translate(${translateX}px, ${translateY}px) scale(${currentScale})`;
+            zoomLevelText.innerText = `${Math.round(currentScale * 100)}%`;
+
+            if (pageFlip) {
+                pageFlip.updateSettings({
+                    disableFlipByClick: currentScale > 1,
+                    useMouseEvents: currentScale === 1
+                });
+            }
+        }
+
+        function updatePageIndicator(currentIndex) {
+            const currentPageNum = currentIndex + 1;
+            const orientation = pageFlip ? pageFlip.getOrientation() : 'portrait';
+
+            if (orientation === 'landscape' && currentPageNum > 1 && currentPageNum < totalPagesCount) {
+                const nextPageNum = Math.min(currentPageNum + 1, totalPagesCount);
+                pageStatus.innerText = `${currentPageNum}–${nextPageNum} / ${totalPagesCount}`;
+            } else {
+                pageStatus.innerText = `${currentPageNum} / ${totalPagesCount}`;
+            }
+        }
+
         async function loadFlipbook() {
             try {
                 const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
-                const totalPages = pdf.numPages;
+                totalPagesCount = pdf.numPages;
                 const container = document.getElementById('book-container');
 
-                // Ambil ukuran halaman pertama sebagai patokan rasio buku
+                const renderScale = 2.0;
                 const firstPage = await pdf.getPage(1);
-                const viewport = firstPage.getViewport({ scale: 1.5 });
+                const viewport = firstPage.getViewport({ scale: renderScale });
                 const pageWidth = viewport.width;
                 const pageHeight = viewport.height;
 
-                // Render setiap halaman PDF menjadi elemen HTML
-                for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                for (let pageNum = 1; pageNum <= totalPagesCount; pageNum++) {
                     const page = await pdf.getPage(pageNum);
-                    const pageViewport = page.getViewport({ scale: 1.5 });
+                    const pageViewport = page.getViewport({ scale: renderScale });
 
                     const pageDiv = document.createElement('div');
                     pageDiv.className = 'page';
@@ -108,35 +279,137 @@
                     }).promise;
                 }
 
-                // Sembunyikan teks loading, tampilkan buku & tombol
                 document.getElementById('loading').style.display = 'none';
-                container.style.display = 'block';
+                zoomWrapper.style.display = 'flex';
                 document.getElementById('controls').style.display = 'flex';
+                document.getElementById('page-indicator-box').style.display = 'block';
 
-                // Inisialisasi efek Flipbook
-                const pageFlip = new St.PageFlip(container, {
+                pageFlip = new St.PageFlip(container, {
                     width: pageWidth,
                     height: pageHeight,
                     size: 'stretch',
-                    minWidth: 300,
-                    maxWidth: 600,
-                    minHeight: 400,
-                    maxHeight: 850,
+                    minWidth: 280,
+                    maxWidth: 650,
+                    minHeight: 380,
+                    maxHeight: 900,
                     showCover: true,
                     mobileScrollSupport: false
                 });
 
                 pageFlip.loadFromHTML(document.querySelectorAll('.page'));
 
-                // Fungsi tombol navigasi
-                document.getElementById('prev-btn').addEventListener('click', () => pageFlip.flipPrev());
-                document.getElementById('next-btn').addEventListener('click', () => pageFlip.flipNext());
+                updatePageIndicator(0);
+
+                pageFlip.on('flip', (e) => {
+                    updatePageIndicator(e.data);
+                });
+
+                document.getElementById('prev-btn').addEventListener('click', () => {
+                    if (currentScale > 1) {
+                        currentScale = 1;
+                        applyTransform();
+                    }
+                    pageFlip.flipPrev();
+                });
+
+                document.getElementById('next-btn').addEventListener('click', () => {
+                    if (currentScale > 1) {
+                        currentScale = 1;
+                        applyTransform();
+                    }
+                    pageFlip.flipNext();
+                });
+
+                document.getElementById('zoom-in-btn').addEventListener('click', () => {
+                    currentScale = Math.min(maxScale, currentScale + 0.35);
+                    applyTransform();
+                });
+
+                document.getElementById('zoom-out-btn').addEventListener('click', () => {
+                    currentScale = Math.max(minScale, currentScale - 0.35);
+                    applyTransform();
+                });
+
+                document.getElementById('zoom-reset-btn').addEventListener('click', () => {
+                    currentScale = 1;
+                    applyTransform();
+                });
 
             } catch (error) {
                 document.getElementById('loading').innerText = 'Gagal memuat PDF. Pastikan nama file sesuai dan berada di folder yang sama.';
                 console.error(error);
             }
         }
+
+        // --- LOGIKA CUBIT DUA JARI (PINCH-TO-ZOOM) & GESER LAYAR ---
+        let initialPinchDistance = null;
+        let initialScale = 1;
+        let isDragging = false;
+        let startDragX = 0;
+        let startDragY = 0;
+
+        function getTouchDistance(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.hypot(dx, dy);
+        }
+
+        zoomWrapper.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                initialPinchDistance = getTouchDistance(e.touches);
+                initialScale = currentScale;
+            } else if (e.touches.length === 1 && currentScale > 1) {
+                isDragging = true;
+                startDragX = e.touches[0].clientX - translateX;
+                startDragY = e.touches[0].clientY - translateY;
+            }
+        }, { passive: false });
+
+        zoomWrapper.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && initialPinchDistance !== null) {
+                e.preventDefault();
+                const currentDistance = getTouchDistance(e.touches);
+                const pinchRatio = currentDistance / initialPinchDistance;
+                currentScale = Math.min(maxScale, Math.max(minScale, initialScale * pinchRatio));
+                applyTransform();
+            } else if (e.touches.length === 1 && isDragging && currentScale > 1) {
+                e.preventDefault();
+                translateX = e.touches[0].clientX - startDragX;
+                translateY = e.touches[0].clientY - startDragY;
+                applyTransform();
+            }
+        }, { passive: false });
+
+        zoomWrapper.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) {
+                initialPinchDistance = null;
+            }
+            if (e.touches.length === 0) {
+                isDragging = false;
+            }
+        });
+
+        zoomWrapper.addEventListener('mousedown', (e) => {
+            if (currentScale > 1) {
+                isDragging = true;
+                startDragX = e.clientX - translateX;
+                startDragY = e.clientY - translateY;
+                zoomWrapper.style.cursor = 'grabbing';
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging && currentScale > 1) {
+                translateX = e.clientX - startDragX;
+                translateY = e.clientY - startDragY;
+                applyTransform();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            zoomWrapper.style.cursor = 'default';
+        });
 
         loadFlipbook();
     </script>
